@@ -37,6 +37,7 @@ from app.services.image_processing.histogram import (
     histogram_normalized_from_bytes,
     histogram_rgb_from_bytes,
 )
+from app.services.image_processing.morphology import apply_morphology_from_bytes
 
 router = APIRouter(
     tags=["Image Processing"],
@@ -450,6 +451,35 @@ async def histogram_transform(
             tile_grid_size=tile_grid_size,
             lower_percentile=lower_percentile,
             upper_percentile=upper_percentile,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/morphology/apply")
+async def morphology_apply(
+    file: UploadFile = File(...),
+    operation: str = Query(...),
+    kernel_size: int = Query(3, ge=3),
+    kernel_shape: str = Query("rect"),
+    iterations: int = Query(1, ge=1),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_morphology_from_bytes(
+            image_bytes=image_bytes,
+            operation=operation,
+            kernel_size=kernel_size,
+            kernel_shape=kernel_shape,
+            iterations=iterations,
         )
     except (
         UnsupportedContentTypeError,

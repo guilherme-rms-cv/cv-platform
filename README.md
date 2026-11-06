@@ -55,6 +55,7 @@ Open:
 - POST /api/v1/image-processing/histogram/hsv
 - POST /api/v1/image-processing/histogram/2d
 - POST /api/v1/image-processing/histogram/transform
+- POST /api/v1/image-processing/morphology/apply
 
 Global image constraints for all Image Processing endpoints:
 

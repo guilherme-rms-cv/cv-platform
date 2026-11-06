@@ -27,6 +27,15 @@ from app.services.image_processing.thresholding import (
     apply_threshold_from_bytes,
     is_binary_output_method,
 )
+from app.services.image_processing.histogram import (
+    histogram_2d_from_bytes,
+    histogram_channel_from_bytes,
+    histogram_cumulative_from_bytes,
+    histogram_hsv_from_bytes,
+    histogram_intensity_from_bytes,
+    histogram_normalized_from_bytes,
+    histogram_rgb_from_bytes,
+)
 
 router = APIRouter(
     tags=["Image Processing"],
@@ -279,3 +288,138 @@ async def thresholding_apply(
 
     headers = {"X-Binary-Output": "true" if is_binary_output_method(method) else "false"}
     return Response(content=output, media_type="image/png", headers=headers)
+
+
+@router.post("/image-processing/histogram/intensity")
+async def histogram_intensity(
+    file: UploadFile = File(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_intensity_from_bytes(image_bytes=image_bytes, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/rgb")
+async def histogram_rgb(
+    file: UploadFile = File(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_rgb_from_bytes(image_bytes=image_bytes, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/channel")
+async def histogram_channel(
+    file: UploadFile = File(...),
+    channel_id: str = Query(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_channel_from_bytes(image_bytes=image_bytes, channel_id=channel_id, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/normalized")
+async def histogram_normalized(
+    file: UploadFile = File(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_normalized_from_bytes(image_bytes=image_bytes, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/cumulative")
+async def histogram_cumulative(
+    file: UploadFile = File(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_cumulative_from_bytes(image_bytes=image_bytes, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/hsv")
+async def histogram_hsv(
+    file: UploadFile = File(...),
+    bins: int = Query(256, ge=2, le=512),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_hsv_from_bytes(image_bytes=image_bytes, bins=bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload
+
+
+@router.post("/image-processing/histogram/2d")
+async def histogram_2d(
+    file: UploadFile = File(...),
+    h_bins: int = Query(32, ge=2, le=180),
+    s_bins: int = Query(32, ge=2, le=256),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = histogram_2d_from_bytes(image_bytes=image_bytes, h_bins=h_bins, s_bins=s_bins)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+    return payload

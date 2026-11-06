@@ -47,6 +47,13 @@ Open:
 - POST /api/v1/image-processing/blur/gaussian
 - POST /api/v1/image-processing/edges/sobel
 - POST /api/v1/image-processing/edges/canny
+- POST /api/v1/image-processing/histogram/intensity
+- POST /api/v1/image-processing/histogram/rgb
+- POST /api/v1/image-processing/histogram/channel
+- POST /api/v1/image-processing/histogram/normalized
+- POST /api/v1/image-processing/histogram/cumulative
+- POST /api/v1/image-processing/histogram/hsv
+- POST /api/v1/image-processing/histogram/2d
 
 Global image constraints for all Image Processing endpoints:
 

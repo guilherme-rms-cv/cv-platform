@@ -17,7 +17,18 @@ def _build_test_png(width: int = 100, height: int = 80) -> bytes:
     return encoded.tobytes()
 
 
-@pytest.mark.parametrize("operation", ["erosion", "dilation", "opening", "closing"])
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "erosion",
+        "dilation",
+        "opening",
+        "closing",
+        "morphological_gradient",
+        "top_hat",
+        "black_hat",
+    ],
+)
 @pytest.mark.parametrize("kernel_shape", ["rect", "ellipse", "cross"])
 def test_morphology_fundamental_operations_return_png(operation: str, kernel_shape: str):
     payload = _build_test_png()

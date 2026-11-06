@@ -4,7 +4,15 @@ import numpy as np
 from app.services.image_processing.io_utils import decode_image, encode_png, validate_dimensions
 
 
-_SUPPORTED_OPERATIONS = {"erosion", "dilation", "opening", "closing"}
+_SUPPORTED_OPERATIONS = {
+    "erosion",
+    "dilation",
+    "opening",
+    "closing",
+    "morphological_gradient",
+    "top_hat",
+    "black_hat",
+}
 _SUPPORTED_KERNEL_SHAPES = {"rect", "ellipse", "cross"}
 
 
@@ -54,7 +62,13 @@ def apply_morphology_from_bytes(
         output = cv2.dilate(image, kernel, iterations=iterations)
     elif operation_key == "opening":
         output = cv2.morphologyEx(image, cv2.MORPH_OPEN, kernel, iterations=iterations)
-    else:  # closing
+    elif operation_key == "closing":
         output = cv2.morphologyEx(image, cv2.MORPH_CLOSE, kernel, iterations=iterations)
+    elif operation_key == "morphological_gradient":
+        output = cv2.morphologyEx(image, cv2.MORPH_GRADIENT, kernel, iterations=iterations)
+    elif operation_key == "top_hat":
+        output = cv2.morphologyEx(image, cv2.MORPH_TOPHAT, kernel, iterations=iterations)
+    else:  # black_hat
+        output = cv2.morphologyEx(image, cv2.MORPH_BLACKHAT, kernel, iterations=iterations)
 
     return encode_png(output)

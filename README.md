@@ -57,6 +57,11 @@ Open:
 - POST /api/v1/image-processing/histogram/transform
 - POST /api/v1/image-processing/morphology/apply
 
+Morphology operations available in `operation` query param:
+
+- fundamentals: `erosion`, `dilation`, `opening`, `closing`
+- advanced phase 1: `morphological_gradient`, `top_hat`, `black_hat`
+
 Global image constraints for all Image Processing endpoints:
 
 - minimum size: 50x50 pixels

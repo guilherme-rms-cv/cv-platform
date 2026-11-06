@@ -28,6 +28,7 @@ from app.services.image_processing.thresholding import (
     is_binary_output_method,
 )
 from app.services.image_processing.histogram import (
+    apply_histogram_transform_from_bytes,
     histogram_2d_from_bytes,
     histogram_channel_from_bytes,
     histogram_cumulative_from_bytes,
@@ -423,3 +424,40 @@ async def histogram_2d(
     ) as exc:
         raise _as_bad_request(exc) from exc
     return payload
+
+
+@router.post("/image-processing/histogram/transform")
+async def histogram_transform(
+    file: UploadFile = File(...),
+    transform_id: str = Query(...),
+    gamma: float = Query(1.0, gt=0.0),
+    power: float = Query(1.0, gt=0.0),
+    gain: float = Query(1.0, gt=0.0),
+    clip_limit: float = Query(2.0, gt=0.0),
+    tile_grid_size: int = Query(8, ge=2),
+    lower_percentile: float = Query(2.0, ge=0.0, le=100.0),
+    upper_percentile: float = Query(98.0, ge=0.0, le=100.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_histogram_transform_from_bytes(
+            image_bytes=image_bytes,
+            transform_id=transform_id,
+            gamma=gamma,
+            power=power,
+            gain=gain,
+            clip_limit=clip_limit,
+            tile_grid_size=tile_grid_size,
+            lower_percentile=lower_percentile,
+            upper_percentile=upper_percentile,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")

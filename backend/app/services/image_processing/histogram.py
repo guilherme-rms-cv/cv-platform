@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from app.services.image_processing.io_utils import decode_image, validate_dimensions
+from app.services.image_processing.io_utils import decode_image, encode_png, validate_dimensions
 
 
 def _bins_range(bins: int) -> tuple[list[float], tuple[int, int]]:
@@ -138,3 +138,79 @@ def histogram_2d_from_bytes(image_bytes: bytes, h_bins: int, s_bins: int) -> dic
         "s_bins": s_bins,
         "counts": hist.astype(float).tolist(),
     }
+
+
+_SUPPORTED_TRANSFORMS = {
+    "equalization",
+    "clahe",
+    "histogram_stretching",
+    "contrast_stretching",
+    "gamma",
+    "log",
+    "power_law",
+}
+
+
+def apply_histogram_transform_from_bytes(
+    image_bytes: bytes,
+    transform_id: str,
+    gamma: float = 1.0,
+    power: float = 1.0,
+    gain: float = 1.0,
+    clip_limit: float = 2.0,
+    tile_grid_size: int = 8,
+    lower_percentile: float = 2.0,
+    upper_percentile: float = 98.0,
+) -> bytes:
+    image = _decoded_image(image_bytes)
+    gray = _grayscale(image)
+    transform_key = transform_id.lower()
+
+    if transform_key not in _SUPPORTED_TRANSFORMS:
+        raise ValueError(
+            f"transform_id must be one of: {', '.join(sorted(_SUPPORTED_TRANSFORMS))}"
+        )
+
+    if gamma <= 0:
+        raise ValueError("gamma must be greater than 0")
+    if power <= 0:
+        raise ValueError("power must be greater than 0")
+    if gain <= 0:
+        raise ValueError("gain must be greater than 0")
+    if clip_limit <= 0:
+        raise ValueError("clip_limit must be greater than 0")
+    if tile_grid_size < 2:
+        raise ValueError("tile_grid_size must be greater than or equal to 2")
+    if not (0 <= lower_percentile < upper_percentile <= 100):
+        raise ValueError("lower_percentile must be less than upper_percentile and both in [0, 100]")
+
+    if transform_key == "equalization":
+        output = cv2.equalizeHist(gray)
+    elif transform_key == "clahe":
+        clahe = cv2.createCLAHE(
+            clipLimit=clip_limit,
+            tileGridSize=(tile_grid_size, tile_grid_size),
+        )
+        output = clahe.apply(gray)
+    elif transform_key == "histogram_stretching":
+        low = float(np.percentile(gray, lower_percentile))
+        high = float(np.percentile(gray, upper_percentile))
+        if high <= low:
+            output = gray.copy()
+        else:
+            scaled = (gray.astype(np.float32) - low) * (255.0 / (high - low))
+            output = np.clip(scaled, 0, 255).astype(np.uint8)
+    elif transform_key == "contrast_stretching":
+        output = cv2.normalize(gray, None, alpha=0, beta=255, norm_type=cv2.NORM_MINMAX)
+    elif transform_key == "gamma":
+        normalized = gray.astype(np.float32) / 255.0
+        output = np.clip((normalized**gamma) * 255.0, 0, 255).astype(np.uint8)
+    elif transform_key == "log":
+        log_scaled = gain * np.log1p(gray.astype(np.float32))
+        max_log = np.log1p(255.0)
+        output = np.clip((log_scaled / max_log) * 255.0, 0, 255).astype(np.uint8)
+    else:  # power_law
+        normalized = gray.astype(np.float32) / 255.0
+        output = np.clip((normalized**power) * 255.0, 0, 255).astype(np.uint8)
+
+    return encode_png(output)

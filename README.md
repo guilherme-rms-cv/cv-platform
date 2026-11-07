@@ -58,6 +58,7 @@ Open:
 - POST /api/v1/image-processing/histogram/2d
 - POST /api/v1/image-processing/histogram/transform
 - POST /api/v1/image-processing/morphology/apply
+- POST /api/v1/image-processing/contours/detect
 
 Morphology operations available in `operation` query param:
 

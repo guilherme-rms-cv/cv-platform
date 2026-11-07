@@ -48,6 +48,7 @@ Open:
 - POST /api/v1/image-processing/edges/sobel
 - POST /api/v1/image-processing/edges/canny
 - POST /api/v1/image-processing/edges/classical
+- POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity
 - POST /api/v1/image-processing/histogram/rgb
 - POST /api/v1/image-processing/histogram/channel

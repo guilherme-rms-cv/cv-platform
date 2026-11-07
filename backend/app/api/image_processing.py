@@ -15,7 +15,10 @@ from app.services.image_processing.filters import (
     grayscale_from_bytes,
     sobel_edges_from_bytes,
 )
-from app.services.image_processing.edges import apply_classical_edges_from_bytes
+from app.services.image_processing.edges import (
+    apply_advanced_edges_from_bytes,
+    apply_classical_edges_from_bytes,
+)
 from app.services.image_processing.channels import (
     convert_color_space_from_bytes,
     extract_channel_from_bytes,
@@ -156,6 +159,39 @@ async def edges_classical(
             image_bytes=image_bytes,
             method=method,
             kernel_size=kernel_size,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/edges/advanced")
+async def edges_advanced(
+    file: UploadFile = File(...),
+    method: str = Query(...),
+    kernel_size: int = Query(3, ge=1),
+    sigma: float = Query(1.0, ge=0.0),
+    sigma2: float = Query(2.0, ge=0.0),
+    threshold1: float = Query(50.0, ge=0.0, le=255.0),
+    threshold2: float = Query(150.0, ge=0.0, le=255.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_advanced_edges_from_bytes(
+            image_bytes=image_bytes,
+            method=method,
+            kernel_size=kernel_size,
+            sigma=sigma,
+            sigma2=sigma2,
+            threshold1=threshold1,
+            threshold2=threshold2,
         )
     except (
         UnsupportedContentTypeError,

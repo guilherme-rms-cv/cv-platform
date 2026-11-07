@@ -47,6 +47,7 @@ from app.services.image_processing.contours import (
     contour_metrics_from_bytes,
     detect_contours_from_bytes,
 )
+from app.services.image_processing.segmentation import apply_threshold_segmentation_from_bytes
 
 router = APIRouter(
     tags=["Image Processing"],
@@ -623,3 +624,34 @@ async def contours_metrics(
         raise _as_bad_request(exc) from exc
 
     return payload
+
+
+@router.post("/image-processing/segmentation/threshold")
+async def segmentation_threshold(
+    file: UploadFile = File(...),
+    method: str = Query(...),
+    threshold: float = Query(127.0, ge=0.0, le=255.0),
+    max_value: float = Query(255.0, ge=0.0, le=255.0),
+    block_size: int = Query(11, ge=3),
+    c: float = Query(2.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_threshold_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            method=method,
+            threshold=threshold,
+            max_value=max_value,
+            block_size=block_size,
+            c=c,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")

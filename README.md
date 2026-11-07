@@ -61,6 +61,7 @@ Open:
 - POST /api/v1/image-processing/contours/detect
 - POST /api/v1/image-processing/contours/approximate
 - POST /api/v1/image-processing/contours/metrics
+- POST /api/v1/image-processing/segmentation/threshold
 
 Morphology operations available in `operation` query param:
 
@@ -86,6 +87,17 @@ Canny parameters:
 - threshold1: float between 0 and 255
 - threshold2: float between 0 and 255
 - rule: threshold1 must be lower than threshold2
+
+Segmentation (threshold family) method options:
+
+- `simple`
+- `binary`
+- `binary_inverse`
+- `otsu`
+- `triangle`
+- `adaptive_mean`
+- `adaptive_gaussian`
+- `local`
 
 ## Intial Structure
 

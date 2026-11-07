@@ -42,7 +42,10 @@ from app.services.image_processing.histogram import (
     histogram_rgb_from_bytes,
 )
 from app.services.image_processing.morphology import apply_morphology_from_bytes
-from app.services.image_processing.contours import detect_contours_from_bytes
+from app.services.image_processing.contours import (
+    approximate_contours_from_bytes,
+    detect_contours_from_bytes,
+)
 
 router = APIRouter(
     tags=["Image Processing"],
@@ -564,6 +567,31 @@ async def contours_detect(
     try:
         image_bytes = await _read_upload_image_bytes(file)
         payload = detect_contours_from_bytes(image_bytes=image_bytes, mode=mode)
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return payload
+
+
+@router.post("/image-processing/contours/approximate")
+async def contours_approximate(
+    file: UploadFile = File(...),
+    mode: str = Query("contours"),
+    epsilon_ratio: float = Query(0.02, gt=0.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        payload = approximate_contours_from_bytes(
+            image_bytes=image_bytes,
+            mode=mode,
+            epsilon_ratio=epsilon_ratio,
+        )
     except (
         UnsupportedContentTypeError,
         EmptyFileError,

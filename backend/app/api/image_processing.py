@@ -15,6 +15,7 @@ from app.services.image_processing.filters import (
     grayscale_from_bytes,
     sobel_edges_from_bytes,
 )
+from app.services.image_processing.edges import apply_classical_edges_from_bytes
 from app.services.image_processing.channels import (
     convert_color_space_from_bytes,
     extract_channel_from_bytes,
@@ -138,6 +139,31 @@ async def canny_edges(
             threshold2=threshold2,
         )
     except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/edges/classical")
+async def edges_classical(
+    file: UploadFile = File(...),
+    method: str = Query(...),
+    kernel_size: int = Query(3, ge=1),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_classical_edges_from_bytes(
+            image_bytes=image_bytes,
+            method=method,
+            kernel_size=kernel_size,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
         raise _as_bad_request(exc) from exc
 
     return Response(content=output, media_type="image/png")

@@ -145,79 +145,79 @@ Critério de aceite B1:
 ## Backlog técnico executável (próximas etapas por aba)
 
 ## Aba 1 — Fundamentos (backend)
-- [ ] Endpoint `POST /api/v1/image-processing/fundamentals/metadata`
+- [x] Endpoint `POST /api/v1/image-processing/fundamentals/metadata`
   - retorna `width`, `height`, `channels`, `total_pixels`.
-- [ ] Endpoint `POST /api/v1/image-processing/fundamentals/kernel-window`
+- [x] Endpoint `POST /api/v1/image-processing/fundamentals/kernel-window`
   - params: `kernel_size` (3|4|5), `x`, `y`, `mode` (`kernel`|`full`).
-- [ ] Testes de borda (coordenadas inválidas e kernel fora da imagem).
+- [x] Testes de borda (coordenadas inválidas e kernel fora da imagem).
 
 ### DoD
-- [ ] Metadata correta e estável.
-- [ ] Janela/kernel retornada corretamente para 3x3, 4x4 e 5x5.
+- [x] Metadata correta e estável.
+- [x] Janela/kernel retornada corretamente para 3x3, 4x4 e 5x5.
 
 ## Aba 2 — Canais de cores (backend)
-- [ ] Conversões RGB→Gray/HSV/HSL/HSI/YCbCr/CMYK.
-- [ ] Extração de canal por `channel_id`.
-- [ ] Testes de shape/faixa por conversão e extração.
+- [x] Conversões RGB→Gray/HSV/HSL/HSI/YCbCr/CMYK.
+- [x] Extração de canal por `channel_id`.
+- [x] Testes de shape/faixa por conversão e extração.
 
 ### DoD
-- [ ] Cada operação retorna imagem válida PNG.
-- [ ] `channel_id` inválido retorna 400 com mensagem clara.
+- [x] Cada operação retorna imagem válida PNG.
+- [x] `channel_id` inválido retorna 400 com mensagem clara.
 
 ## Aba 3 — Filtros (backend)
-- [ ] Lineares + não lineares + especializados fase 1.
-- [ ] Padronizar parâmetro `kernel_size` e validações.
-- [ ] Testes parametrizados por filtro.
+- [x] Lineares + não lineares + especializados fase 1.
+- [x] Padronizar parâmetro `kernel_size` e validações.
+- [x] Testes parametrizados por filtro.
 
 ### DoD
-- [ ] Todos filtros listados da fase retornam PNG e validam params.
+- [x] Todos filtros listados da fase retornam PNG e validam params.
 
 ## Aba 4 — Binarização
-- [ ] threshold global variants + Otsu/Triangle + adaptativos iniciais.
-- [ ] Testes de binário (apenas 0/255 quando aplicável).
+- [x] threshold global variants + Otsu/Triangle + adaptativos iniciais.
+- [x] Testes de binário (apenas 0/255 quando aplicável).
 
 ### DoD
-- [ ] Operações disponíveis e com saída coerente por método.
+- [x] Operações disponíveis e com saída coerente por método.
 
 ## Aba 5 — Histograma
-- [ ] Endpoints JSON para histogramas.
-- [ ] Endpoints imagem para transformações.
-- [ ] Testes de soma/normalização/acumulado.
+- [x] Endpoints JSON para histogramas.
+- [x] Endpoints imagem para transformações.
+- [x] Testes de soma/normalização/acumulado.
 
 ### DoD
-- [ ] Pipeline “imagem → hist → transformação → novo hist” suportado no backend.
+- [x] Pipeline “imagem → hist → transformação → novo hist” suportado no backend.
 
 ## Aba 6 — Morfologia
-- [ ] erosão/dilatação/abertura/fechamento + avançados fase 1.
-- [ ] Testes com imagens sintéticas simples.
+- [x] erosão/dilatação/abertura/fechamento + avançados fase 1.
+- [x] Testes com imagens sintéticas simples.
 
 ### DoD
-- [ ] Operações morfológicas básicas estáveis com kernel parametrizável.
+- [x] Operações morfológicas básicas estáveis com kernel parametrizável.
 
 ## Aba 7 — Transformações geométricas
-- [ ] translação/rotação/escala/reflexão/shear + affine/perspective.
-- [ ] interpolação: nearest/bilinear/bicubic/lanczos.
+- [x] translação/rotação/escala/reflexão/shear + affine/perspective.
+- [x] interpolação: nearest/bilinear/bicubic/lanczos.
 
 ### DoD
-- [ ] Transformações preservam contrato e validam parâmetros.
+- [x] Transformações preservam contrato e validam parâmetros.
 
 ## Aba 8 — Detecção de bordas
-- [ ] clássicos + canny/log/dog/zero-crossing.
-- [ ] teste de regressão visual simples (shape/tipo/faixa).
+- [x] clássicos + canny/log/dog/zero-crossing.
+- [x] teste de regressão visual simples (shape/tipo/faixa).
 
 ### DoD
-- [ ] Saída de bordas consistente e parametrização documentada.
+- [x] Saída de bordas consistente e parametrização documentada.
 
 ## Aba 9 — Contornos
-- [ ] detecção + aproximação + métricas (área, perímetro, circularidade etc).
-- [ ] retorno JSON estruturado.
+- [x] detecção + aproximação + métricas (área, perímetro, circularidade etc).
+- [x] retorno JSON estruturado.
 
 ### DoD
-- [ ] Métricas retornadas com nomes e unidades consistentes.
+- [x] Métricas retornadas com nomes e unidades consistentes.
 
 ## Aba 10 — Segmentação
-- [ ] clássica fase 1 (threshold family/watershed/kmeans/grabcut).
-- [ ] avançada fase 2 (snakes/level set etc., se dependências permitirem).
+- [x] clássica fase 1 (threshold family/watershed/kmeans/grabcut).
+- [x] avançada fase 2 (snakes/level set etc., se dependências permitirem).
 
 ### DoD
-- [ ] Segmentações principais disponíveis com testes de sanidade.
+- [x] Segmentações principais disponíveis com testes de sanidade.

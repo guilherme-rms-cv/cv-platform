@@ -144,6 +144,11 @@ Level set segmentation parameters:
 - `lambda_out`: float between 0.0 and 5.0
 - optional guided initialization circle: `init_cx`, `init_cy`, `init_radius` (must be provided together)
 
+Advanced segmentation contract (snakes / level set):
+
+- response: `image/png` binary mask (0 or 255)
+- validation errors: `400` with `detail` message
+
 Geometric transformations parameters:
 
 - `transform_id`: `translate`, `rotate`, `scale`, `reflect`, `shear`, `affine`, `perspective`

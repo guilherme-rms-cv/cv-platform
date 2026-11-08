@@ -61,6 +61,19 @@ def test_channels_convert_rejects_invalid_target():
     assert response.json()["detail"] == "target must be one of: gray, hsv, hsl, hsi, ycbcr, cmyk"
 
 
+def test_channels_convert_supports_grayscale_alias():
+    payload = _build_test_png(width=80, height=80)
+    response = client.post(
+        "/api/v1/image-processing/channels/convert?target=grayscale",
+        files={"file": ("sample.png", payload, "image/png")},
+    )
+
+    assert response.status_code == 200
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    assert decoded is not None
+    assert len(decoded.shape) == 2
+
+
 @pytest.mark.parametrize(
     "channel_id",
     ["r", "g", "b", "h", "s", "v", "l", "a", "b_lab", "y", "cb", "cr"],

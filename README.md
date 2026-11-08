@@ -43,7 +43,6 @@ Open:
 ## Implemented endpoints
 
 - GET /api/v1/health
-- POST /api/v1/image-processing/grayscale
 - POST /api/v1/image-processing/edges/classical
 - POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity
@@ -80,6 +79,8 @@ Gaussian blur is available via `POST /api/v1/image-processing/filters/apply?filt
 
 - kernel_size: odd integer greater than or equal to 3
 - sigma: float greater than or equal to 0
+
+Grayscale is available via `POST /api/v1/image-processing/channels/convert?target=gray` (or `target=grayscale`).
 
 Sobel is available via `POST /api/v1/image-processing/edges/classical?method=sobel`:
 

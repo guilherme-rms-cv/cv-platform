@@ -10,7 +10,7 @@ client = TestClient(app)
 
 
 _ENDPOINTS = [
-    "/api/v1/image-processing/grayscale",
+    "/api/v1/image-processing/channels/convert?target=gray",
 ]
 
 
@@ -22,11 +22,11 @@ def _build_test_png(width: int, height: int) -> bytes:
     return encoded.tobytes()
 
 
-def test_grayscale_success_returns_png_image():
+def test_channels_convert_gray_success_returns_png_image():
     payload = _build_test_png(width=60, height=60)
 
     response = client.post(
-        "/api/v1/image-processing/grayscale",
+        "/api/v1/image-processing/channels/convert?target=gray",
         files={"file": ("sample.png", payload, "image/png")},
     )
 

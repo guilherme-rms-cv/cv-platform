@@ -10,7 +10,6 @@ from app.services.image_processing.errors import (
 )
 from app.services.image_processing.filters import (
     apply_filter_from_bytes,
-    grayscale_from_bytes,
 )
 from app.services.image_processing.edges import (
     apply_advanced_edges_from_bytes,
@@ -75,17 +74,6 @@ async def _read_upload_image_bytes(file: UploadFile) -> bytes:
 
 def _as_bad_request(exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(exc))
-
-
-@router.post("/image-processing/grayscale")
-async def grayscale(file: UploadFile = File(...)):
-    try:
-        image_bytes = await _read_upload_image_bytes(file)
-        output = grayscale_from_bytes(image_bytes)
-    except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
-        raise _as_bad_request(exc) from exc
-
-    return Response(content=output, media_type="image/png")
 
 
 @router.post("/image-processing/edges/classical")

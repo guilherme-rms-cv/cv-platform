@@ -12,7 +12,6 @@ from app.services.image_processing.filters import (
     apply_filter_from_bytes,
     gaussian_blur_from_bytes,
     grayscale_from_bytes,
-    sobel_edges_from_bytes,
 )
 from app.services.image_processing.edges import (
     apply_advanced_edges_from_bytes,
@@ -105,32 +104,6 @@ async def gaussian_blur(
     try:
         image_bytes = await _read_upload_image_bytes(file)
         output = gaussian_blur_from_bytes(image_bytes, kernel_size=kernel_size, sigma=sigma)
-    except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
-        raise _as_bad_request(exc) from exc
-
-    return Response(content=output, media_type="image/png")
-
-
-@router.post("/image-processing/edges/sobel")
-async def sobel_edges(
-    file: UploadFile = File(...),
-    kernel_size: int = Query(3, ge=1),
-):
-    if kernel_size % 2 == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="kernel_size must be an odd integer",
-        )
-
-    if kernel_size not in {1, 3, 5, 7}:
-        raise HTTPException(
-            status_code=400,
-            detail="kernel_size must be one of: 1, 3, 5, 7",
-        )
-
-    try:
-        image_bytes = await _read_upload_image_bytes(file)
-        output = sobel_edges_from_bytes(image_bytes, kernel_size=kernel_size)
     except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
         raise _as_bad_request(exc) from exc
 

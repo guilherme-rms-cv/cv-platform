@@ -45,7 +45,6 @@ Open:
 - GET /api/v1/health
 - POST /api/v1/image-processing/grayscale
 - POST /api/v1/image-processing/blur/gaussian
-- POST /api/v1/image-processing/edges/sobel
 - POST /api/v1/image-processing/edges/classical
 - POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity
@@ -83,9 +82,9 @@ Gaussian blur parameters:
 - kernel_size: odd integer greater than 1
 - sigma: float greater than or equal to 0
 
-Sobel parameters:
+Sobel is available via `POST /api/v1/image-processing/edges/classical?method=sobel`:
 
-- kernel_size: one of 1, 3, 5, 7
+- kernel_size: odd integer greater than or equal to 3
 
 Canny is available via `POST /api/v1/image-processing/edges/advanced?method=canny`:
 

@@ -42,6 +42,9 @@ from app.services.image_processing.histogram import (
     histogram_rgb_from_bytes,
 )
 from app.services.image_processing.morphology import apply_morphology_from_bytes
+from app.services.image_processing.geometric_transformations import (
+    apply_geometric_transform_from_bytes,
+)
 from app.services.image_processing.contours import (
     approximate_contours_from_bytes,
     contour_metrics_from_bytes,
@@ -553,6 +556,77 @@ async def morphology_apply(
             kernel_size=kernel_size,
             kernel_shape=kernel_shape,
             iterations=iterations,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/geometric/transform")
+async def geometric_transform(
+    file: UploadFile = File(...),
+    transform_id: str = Query(...),
+    interpolation: str = Query("bilinear"),
+    tx: float = Query(0.0),
+    ty: float = Query(0.0),
+    angle: float = Query(0.0),
+    scale_x: float = Query(1.0),
+    scale_y: float = Query(1.0),
+    reflect_axis: str = Query("x"),
+    shear_x: float = Query(0.0),
+    shear_y: float = Query(0.0),
+    affine_a00: float = Query(1.0),
+    affine_a01: float = Query(0.0),
+    affine_a02: float = Query(0.0),
+    affine_a10: float = Query(0.0),
+    affine_a11: float = Query(1.0),
+    affine_a12: float = Query(0.0),
+    perspective_p00: float = Query(1.0),
+    perspective_p01: float = Query(0.0),
+    perspective_p02: float = Query(0.0),
+    perspective_p10: float = Query(0.0),
+    perspective_p11: float = Query(1.0),
+    perspective_p12: float = Query(0.0),
+    perspective_p20: float = Query(0.0),
+    perspective_p21: float = Query(0.0),
+    perspective_p22: float = Query(1.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_geometric_transform_from_bytes(
+            image_bytes=image_bytes,
+            transform_id=transform_id,
+            interpolation=interpolation,
+            tx=tx,
+            ty=ty,
+            angle=angle,
+            scale_x=scale_x,
+            scale_y=scale_y,
+            reflect_axis=reflect_axis,
+            shear_x=shear_x,
+            shear_y=shear_y,
+            affine_a00=affine_a00,
+            affine_a01=affine_a01,
+            affine_a02=affine_a02,
+            affine_a10=affine_a10,
+            affine_a11=affine_a11,
+            affine_a12=affine_a12,
+            perspective_p00=perspective_p00,
+            perspective_p01=perspective_p01,
+            perspective_p02=perspective_p02,
+            perspective_p10=perspective_p10,
+            perspective_p11=perspective_p11,
+            perspective_p12=perspective_p12,
+            perspective_p20=perspective_p20,
+            perspective_p21=perspective_p21,
+            perspective_p22=perspective_p22,
         )
     except (
         UnsupportedContentTypeError,

@@ -58,6 +58,7 @@ Open:
 - POST /api/v1/image-processing/histogram/2d
 - POST /api/v1/image-processing/histogram/transform
 - POST /api/v1/image-processing/morphology/apply
+- POST /api/v1/image-processing/geometric/transform
 - POST /api/v1/image-processing/contours/detect
 - POST /api/v1/image-processing/contours/approximate
 - POST /api/v1/image-processing/contours/metrics
@@ -119,6 +120,19 @@ GrabCut segmentation parameters:
 
 - `iterations`: integer between 1 and 20
 - optional rectangle: `rect_x`, `rect_y`, `rect_w`, `rect_h` must be provided together
+
+Geometric transformations parameters:
+
+- `transform_id`: `translate`, `rotate`, `scale`, `reflect`, `shear`, `affine`, `perspective`
+- `interpolation`: `nearest`, `bilinear`, `bicubic`, `lanczos`
+- Common transform params:
+  - `translate`: `tx`, `ty`
+  - `rotate`: `angle`
+  - `scale`: `scale_x`, `scale_y` (greater than 0 and less than or equal to 5)
+  - `reflect`: `reflect_axis` (`x`, `y`, `both`)
+  - `shear`: `shear_x`, `shear_y` (between -2.0 and 2.0)
+  - `affine`: `affine_a00`, `affine_a01`, `affine_a02`, `affine_a10`, `affine_a11`, `affine_a12`
+  - `perspective`: `perspective_p00`, `perspective_p01`, `perspective_p02`, `perspective_p10`, `perspective_p11`, `perspective_p12`, `perspective_p20`, `perspective_p21`, `perspective_p22`
 
 ## Intial Structure
 

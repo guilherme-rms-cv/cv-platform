@@ -9,7 +9,7 @@ app = FastAPI(
     title="Interactive Learning Platform API",
     description=(
         "API for an interactive learning platform focused on "
-        "Image Processing, Computer Vision and Computer Graphics."
+        "Image Processing and Computer Vision."
     ),
     version="0.1.0",
 )

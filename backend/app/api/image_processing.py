@@ -48,6 +48,7 @@ from app.services.image_processing.contours import (
     detect_contours_from_bytes,
 )
 from app.services.image_processing.segmentation import (
+    apply_grabcut_segmentation_from_bytes,
     apply_kmeans_segmentation_from_bytes,
     apply_threshold_segmentation_from_bytes,
     apply_watershed_segmentation_from_bytes,
@@ -710,6 +711,43 @@ async def segmentation_kmeans(
             max_iter=max_iter,
             attempts=attempts,
             epsilon=epsilon,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/segmentation/grabcut")
+async def segmentation_grabcut(
+    file: UploadFile = File(...),
+    iterations: int = Query(5),
+    rect_x: int | None = Query(None),
+    rect_y: int | None = Query(None),
+    rect_w: int | None = Query(None),
+    rect_h: int | None = Query(None),
+):
+    rect = None
+    if any(value is not None for value in (rect_x, rect_y, rect_w, rect_h)):
+        if not all(value is not None for value in (rect_x, rect_y, rect_w, rect_h)):
+            raise HTTPException(
+                status_code=400,
+                detail="rect_x, rect_y, rect_w and rect_h must be provided together",
+            )
+        rect = (rect_x, rect_y, rect_w, rect_h)
+
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_grabcut_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            iterations=iterations,
+            rect=rect,
         )
     except (
         UnsupportedContentTypeError,

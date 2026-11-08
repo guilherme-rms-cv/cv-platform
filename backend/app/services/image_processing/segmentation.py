@@ -126,3 +126,49 @@ def apply_kmeans_segmentation_from_bytes(
     labels = labels.reshape(image.shape[:2])
     output = np.uint8((labels / max(1, n_clusters - 1)) * 255)
     return encode_png(output)
+
+
+def apply_grabcut_segmentation_from_bytes(
+    image_bytes: bytes,
+    iterations: int = 5,
+    rect: tuple[int, int, int, int] | None = None,
+) -> bytes:
+    image = decode_image(image_bytes)
+    validate_dimensions(image)
+
+    if not isinstance(iterations, int) or not (1 <= iterations <= 20):
+        raise ValueError("iterations must be an integer between 1 and 20")
+
+    height, width = image.shape[:2]
+    if rect is None:
+        padding = max(10, min(width, height) // 10)
+        x = max(0, width // 2 - (width // 4))
+        y = max(0, height // 2 - (height // 4))
+        w = max(1, width - 2 * padding)
+        h = max(1, height - 2 * padding)
+        x = min(x, width - w)
+        y = min(y, height - h)
+    else:
+        x, y, w, h = rect
+        if w <= 0 or h <= 0:
+            raise ValueError("rectangle width and height must be greater than zero")
+        if x < 0 or y < 0 or x + w > width or y + h > height:
+            raise ValueError("rectangle must stay within image bounds")
+
+    mask = np.full((height, width), cv2.GC_BGD, dtype=np.uint8)
+    mask[y : y + h, x : x + w] = cv2.GC_PR_FGD
+
+    bgd_model = np.zeros((1, 65), dtype=np.float64)
+    fgd_model = np.zeros((1, 65), dtype=np.float64)
+    cv2.grabCut(
+        image,
+        mask,
+        (x, y, w, h),
+        bgd_model,
+        fgd_model,
+        iterations,
+        cv2.GC_INIT_WITH_RECT,
+    )
+
+    output = np.where((mask == cv2.GC_BGD) | (mask == cv2.GC_PR_BGD), 0, 255).astype(np.uint8)
+    return encode_png(output)

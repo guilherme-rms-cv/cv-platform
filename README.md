@@ -64,6 +64,7 @@ Open:
 - POST /api/v1/image-processing/segmentation/threshold
 - POST /api/v1/image-processing/segmentation/watershed
 - POST /api/v1/image-processing/segmentation/kmeans
+- POST /api/v1/image-processing/segmentation/grabcut
 
 Morphology operations available in `operation` query param:
 
@@ -113,6 +114,11 @@ K-means segmentation parameters:
 - `max_iter`: integer between 1 and 100
 - `attempts`: integer between 1 and 20
 - `epsilon`: float between 0.1 and 10.0
+
+GrabCut segmentation parameters:
+
+- `iterations`: integer between 1 and 20
+- optional rectangle: `rect_x`, `rect_y`, `rect_w`, `rect_h` must be provided together
 
 ## Intial Structure
 

@@ -11,7 +11,6 @@ client = TestClient(app)
 
 _ENDPOINTS = [
     "/api/v1/image-processing/grayscale",
-    "/api/v1/image-processing/blur/gaussian?kernel_size=3&sigma=1.2",
 ]
 
 
@@ -49,35 +48,6 @@ def test_all_endpoints_reject_unsupported_content_type(endpoint: str):
 
     assert response.status_code == 400
     assert "Unsupported file type" in response.json()["detail"]
-
-
-def test_gaussian_blur_success_returns_png_image():
-    payload = _build_test_png(width=60, height=60)
-
-    response = client.post(
-        "/api/v1/image-processing/blur/gaussian?kernel_size=3&sigma=1.2",
-        files={"file": ("sample.png", payload, "image/png")},
-    )
-
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("image/png")
-
-    output = np.frombuffer(response.content, dtype=np.uint8)
-    decoded = cv2.imdecode(output, cv2.IMREAD_UNCHANGED)
-    assert decoded is not None
-    assert len(decoded.shape) == 3
-
-
-def test_gaussian_blur_rejects_even_kernel_size():
-    payload = _build_test_png(width=60, height=60)
-
-    response = client.post(
-        "/api/v1/image-processing/blur/gaussian?kernel_size=4&sigma=1.0",
-        files={"file": ("sample.png", payload, "image/png")},
-    )
-
-    assert response.status_code == 400
-    assert "kernel_size must be an odd integer greater than 1" in response.json()["detail"]
 
 
 @pytest.mark.parametrize("endpoint", _ENDPOINTS)

@@ -44,7 +44,6 @@ Open:
 
 - GET /api/v1/health
 - POST /api/v1/image-processing/grayscale
-- POST /api/v1/image-processing/blur/gaussian
 - POST /api/v1/image-processing/edges/classical
 - POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity
@@ -77,9 +76,9 @@ Global image constraints for all Image Processing endpoints:
 - minimum size: 50x50 pixels
 - maximum size: 200x200 pixels
 
-Gaussian blur parameters:
+Gaussian blur is available via `POST /api/v1/image-processing/filters/apply?filter_id=gaussian`:
 
-- kernel_size: odd integer greater than 1
+- kernel_size: odd integer greater than or equal to 3
 - sigma: float greater than or equal to 0
 
 Sobel is available via `POST /api/v1/image-processing/edges/classical?method=sobel`:

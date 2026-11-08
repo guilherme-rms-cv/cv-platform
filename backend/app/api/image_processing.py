@@ -10,7 +10,6 @@ from app.services.image_processing.errors import (
 )
 from app.services.image_processing.filters import (
     apply_filter_from_bytes,
-    gaussian_blur_from_bytes,
     grayscale_from_bytes,
 )
 from app.services.image_processing.edges import (
@@ -83,27 +82,6 @@ async def grayscale(file: UploadFile = File(...)):
     try:
         image_bytes = await _read_upload_image_bytes(file)
         output = grayscale_from_bytes(image_bytes)
-    except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
-        raise _as_bad_request(exc) from exc
-
-    return Response(content=output, media_type="image/png")
-
-
-@router.post("/image-processing/blur/gaussian")
-async def gaussian_blur(
-    file: UploadFile = File(...),
-    kernel_size: int = Query(..., gt=1),
-    sigma: float = Query(..., ge=0.0),
-):
-    if kernel_size % 2 == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="kernel_size must be an odd integer greater than 1",
-        )
-
-    try:
-        image_bytes = await _read_upload_image_bytes(file)
-        output = gaussian_blur_from_bytes(image_bytes, kernel_size=kernel_size, sigma=sigma)
     except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
         raise _as_bad_request(exc) from exc
 

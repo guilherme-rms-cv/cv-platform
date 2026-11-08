@@ -66,6 +66,7 @@ Open:
 - POST /api/v1/image-processing/segmentation/watershed
 - POST /api/v1/image-processing/segmentation/kmeans
 - POST /api/v1/image-processing/segmentation/grabcut
+- POST /api/v1/image-processing/segmentation/snakes
 
 Morphology operations available in `operation` query param:
 
@@ -120,6 +121,17 @@ GrabCut segmentation parameters:
 
 - `iterations`: integer between 1 and 20
 - optional rectangle: `rect_x`, `rect_y`, `rect_w`, `rect_h` must be provided together
+
+Snakes (active contour) segmentation parameters:
+
+- `iterations`: integer between 10 and 500
+- `points_count`: integer between 20 and 300
+- `smooth_sigma`: float between 0.0 and 10.0
+- `alpha`: float between 0.0 and 2.0
+- `beta`: float between 0.0 and 2.0
+- `edge_weight`: float between 0.0 and 10.0
+- `step`: float between 0.01 and 1.0
+- optional guided initialization circle: `init_cx`, `init_cy`, `init_radius` (must be provided together)
 
 Geometric transformations parameters:
 

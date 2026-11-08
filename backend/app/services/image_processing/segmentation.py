@@ -172,3 +172,88 @@ def apply_grabcut_segmentation_from_bytes(
 
     output = np.where((mask == cv2.GC_BGD) | (mask == cv2.GC_PR_BGD), 0, 255).astype(np.uint8)
     return encode_png(output)
+
+
+def apply_snakes_segmentation_from_bytes(
+    image_bytes: bytes,
+    iterations: int = 120,
+    points_count: int = 120,
+    smooth_sigma: float = 1.2,
+    alpha: float = 0.1,
+    beta: float = 0.2,
+    edge_weight: float = 1.5,
+    step: float = 0.25,
+    init_circle: tuple[float, float, float] | None = None,
+) -> bytes:
+    image = decode_image(image_bytes)
+    validate_dimensions(image)
+
+    if not isinstance(iterations, int) or not (10 <= iterations <= 500):
+        raise ValueError("iterations must be an integer between 10 and 500")
+    if not isinstance(points_count, int) or not (20 <= points_count <= 300):
+        raise ValueError("points_count must be an integer between 20 and 300")
+    if not (0.0 <= smooth_sigma <= 10.0):
+        raise ValueError("smooth_sigma must be between 0.0 and 10.0")
+    if not (0.0 <= alpha <= 2.0):
+        raise ValueError("alpha must be between 0.0 and 2.0")
+    if not (0.0 <= beta <= 2.0):
+        raise ValueError("beta must be between 0.0 and 2.0")
+    if not (0.0 <= edge_weight <= 10.0):
+        raise ValueError("edge_weight must be between 0.0 and 10.0")
+    if not (0.01 <= step <= 1.0):
+        raise ValueError("step must be between 0.01 and 1.0")
+
+    height, width = image.shape[:2]
+    if init_circle is None:
+        center_x = width / 2.0
+        center_y = height / 2.0
+        radius = 0.3 * min(width, height)
+    else:
+        center_x, center_y, radius = init_circle
+        if radius <= 1:
+            raise ValueError("init_radius must be greater than 1")
+        if center_x < 0 or center_y < 0 or center_x >= width or center_y >= height:
+            raise ValueError("init center must be inside image bounds")
+        if radius >= min(width, height) / 2:
+            raise ValueError("init_radius must be smaller than half of the smallest image side")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    if smooth_sigma > 0:
+        grayscale = cv2.GaussianBlur(grayscale, (0, 0), smooth_sigma)
+
+    edges = cv2.Canny(grayscale, 50, 150)
+    distance_to_edges = cv2.distanceTransform(255 - edges, cv2.DIST_L2, 5)
+    normalized_distance = cv2.normalize(distance_to_edges, None, 0.0, 1.0, cv2.NORM_MINMAX)
+    potential = cv2.GaussianBlur(-normalized_distance, (0, 0), 1.0)
+    grad_y, grad_x = np.gradient(potential)
+
+    angles = np.linspace(0, 2.0 * np.pi, points_count, endpoint=False, dtype=np.float32)
+    contour = np.stack(
+        [
+            center_x + radius * np.cos(angles),
+            center_y + radius * np.sin(angles),
+        ],
+        axis=1,
+    ).astype(np.float32)
+
+    for _ in range(iterations):
+        previous = np.roll(contour, 1, axis=0)
+        next_points = np.roll(contour, -1, axis=0)
+        previous2 = np.roll(contour, 2, axis=0)
+        next2 = np.roll(contour, -2, axis=0)
+
+        second_derivative = previous - (2.0 * contour) + next_points
+        fourth_derivative = previous2 - (4.0 * previous) + (6.0 * contour) - (4.0 * next_points) + next2
+
+        xs = np.clip(np.rint(contour[:, 0]).astype(np.int32), 0, width - 1)
+        ys = np.clip(np.rint(contour[:, 1]).astype(np.int32), 0, height - 1)
+        external_force = np.stack([grad_x[ys, xs], grad_y[ys, xs]], axis=1).astype(np.float32)
+
+        displacement = (alpha * second_derivative) - (beta * fourth_derivative) + (edge_weight * external_force)
+        contour = contour + (step * displacement)
+        contour[:, 0] = np.clip(contour[:, 0], 0.0, width - 1.0)
+        contour[:, 1] = np.clip(contour[:, 1], 0.0, height - 1.0)
+
+    mask = np.zeros((height, width), dtype=np.uint8)
+    cv2.fillPoly(mask, [np.rint(contour).astype(np.int32)], color=255)
+    return encode_png(mask)

@@ -53,6 +53,7 @@ from app.services.image_processing.contours import (
 from app.services.image_processing.segmentation import (
     apply_grabcut_segmentation_from_bytes,
     apply_kmeans_segmentation_from_bytes,
+    apply_snakes_segmentation_from_bytes,
     apply_threshold_segmentation_from_bytes,
     apply_watershed_segmentation_from_bytes,
 )
@@ -822,6 +823,54 @@ async def segmentation_grabcut(
             image_bytes=image_bytes,
             iterations=iterations,
             rect=rect,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/segmentation/snakes")
+async def segmentation_snakes(
+    file: UploadFile = File(...),
+    iterations: int = Query(120),
+    points_count: int = Query(120),
+    smooth_sigma: float = Query(1.2),
+    alpha: float = Query(0.1),
+    beta: float = Query(0.2),
+    edge_weight: float = Query(1.5),
+    step: float = Query(0.25),
+    init_cx: float | None = Query(None),
+    init_cy: float | None = Query(None),
+    init_radius: float | None = Query(None),
+):
+    init_circle = None
+    if any(value is not None for value in (init_cx, init_cy, init_radius)):
+        if not all(value is not None for value in (init_cx, init_cy, init_radius)):
+            raise HTTPException(
+                status_code=400,
+                detail="init_cx, init_cy and init_radius must be provided together",
+            )
+        init_circle = (init_cx, init_cy, init_radius)
+
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_snakes_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            iterations=iterations,
+            points_count=points_count,
+            smooth_sigma=smooth_sigma,
+            alpha=alpha,
+            beta=beta,
+            edge_weight=edge_weight,
+            step=step,
+            init_circle=init_circle,
         )
     except (
         UnsupportedContentTypeError,

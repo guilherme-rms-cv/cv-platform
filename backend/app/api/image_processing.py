@@ -53,6 +53,7 @@ from app.services.image_processing.contours import (
 from app.services.image_processing.segmentation import (
     apply_grabcut_segmentation_from_bytes,
     apply_kmeans_segmentation_from_bytes,
+    apply_level_set_segmentation_from_bytes,
     apply_snakes_segmentation_from_bytes,
     apply_threshold_segmentation_from_bytes,
     apply_watershed_segmentation_from_bytes,
@@ -870,6 +871,52 @@ async def segmentation_snakes(
             beta=beta,
             edge_weight=edge_weight,
             step=step,
+            init_circle=init_circle,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/segmentation/level-set")
+async def segmentation_level_set(
+    file: UploadFile = File(...),
+    iterations: int = Query(180),
+    smooth_sigma: float = Query(1.0),
+    time_step: float = Query(0.2),
+    curvature_weight: float = Query(0.25),
+    lambda_in: float = Query(1.0),
+    lambda_out: float = Query(1.0),
+    init_cx: float | None = Query(None),
+    init_cy: float | None = Query(None),
+    init_radius: float | None = Query(None),
+):
+    init_circle = None
+    if any(value is not None for value in (init_cx, init_cy, init_radius)):
+        if not all(value is not None for value in (init_cx, init_cy, init_radius)):
+            raise HTTPException(
+                status_code=400,
+                detail="init_cx, init_cy and init_radius must be provided together",
+            )
+        init_circle = (init_cx, init_cy, init_radius)
+
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_level_set_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            iterations=iterations,
+            smooth_sigma=smooth_sigma,
+            time_step=time_step,
+            curvature_weight=curvature_weight,
+            lambda_in=lambda_in,
+            lambda_out=lambda_out,
             init_circle=init_circle,
         )
     except (

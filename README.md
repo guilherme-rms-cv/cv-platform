@@ -67,6 +67,7 @@ Open:
 - POST /api/v1/image-processing/segmentation/kmeans
 - POST /api/v1/image-processing/segmentation/grabcut
 - POST /api/v1/image-processing/segmentation/snakes
+- POST /api/v1/image-processing/segmentation/level-set
 
 Morphology operations available in `operation` query param:
 
@@ -131,6 +132,16 @@ Snakes (active contour) segmentation parameters:
 - `beta`: float between 0.0 and 2.0
 - `edge_weight`: float between 0.0 and 10.0
 - `step`: float between 0.01 and 1.0
+- optional guided initialization circle: `init_cx`, `init_cy`, `init_radius` (must be provided together)
+
+Level set segmentation parameters:
+
+- `iterations`: integer between 10 and 600
+- `smooth_sigma`: float between 0.0 and 10.0
+- `time_step`: float between 0.01 and 1.0
+- `curvature_weight`: float between 0.0 and 2.0
+- `lambda_in`: float between 0.0 and 5.0
+- `lambda_out`: float between 0.0 and 5.0
 - optional guided initialization circle: `init_cx`, `init_cy`, `init_radius` (must be provided together)
 
 Geometric transformations parameters:

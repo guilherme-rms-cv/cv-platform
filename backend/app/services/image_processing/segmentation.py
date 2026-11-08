@@ -257,3 +257,78 @@ def apply_snakes_segmentation_from_bytes(
     mask = np.zeros((height, width), dtype=np.uint8)
     cv2.fillPoly(mask, [np.rint(contour).astype(np.int32)], color=255)
     return encode_png(mask)
+
+
+def apply_level_set_segmentation_from_bytes(
+    image_bytes: bytes,
+    iterations: int = 180,
+    smooth_sigma: float = 1.0,
+    time_step: float = 0.2,
+    curvature_weight: float = 0.25,
+    lambda_in: float = 1.0,
+    lambda_out: float = 1.0,
+    init_circle: tuple[float, float, float] | None = None,
+) -> bytes:
+    image = decode_image(image_bytes)
+    validate_dimensions(image)
+
+    if not isinstance(iterations, int) or not (10 <= iterations <= 600):
+        raise ValueError("iterations must be an integer between 10 and 600")
+    if not (0.0 <= smooth_sigma <= 10.0):
+        raise ValueError("smooth_sigma must be between 0.0 and 10.0")
+    if not (0.01 <= time_step <= 1.0):
+        raise ValueError("time_step must be between 0.01 and 1.0")
+    if not (0.0 <= curvature_weight <= 2.0):
+        raise ValueError("curvature_weight must be between 0.0 and 2.0")
+    if not (0.0 <= lambda_in <= 5.0):
+        raise ValueError("lambda_in must be between 0.0 and 5.0")
+    if not (0.0 <= lambda_out <= 5.0):
+        raise ValueError("lambda_out must be between 0.0 and 5.0")
+
+    height, width = image.shape[:2]
+    if init_circle is None:
+        center_x = width / 2.0
+        center_y = height / 2.0
+        radius = 0.25 * min(width, height)
+    else:
+        center_x, center_y, radius = init_circle
+        if radius <= 1:
+            raise ValueError("init_radius must be greater than 1")
+        if center_x < 0 or center_y < 0 or center_x >= width or center_y >= height:
+            raise ValueError("init center must be inside image bounds")
+        if radius >= min(width, height) / 2:
+            raise ValueError("init_radius must be smaller than half of the smallest image side")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+    if smooth_sigma > 0:
+        grayscale = cv2.GaussianBlur(grayscale, (0, 0), smooth_sigma)
+
+    xs = np.arange(width, dtype=np.float32)
+    ys = np.arange(height, dtype=np.float32)
+    x_grid, y_grid = np.meshgrid(xs, ys)
+    phi = np.sqrt((x_grid - center_x) ** 2 + (y_grid - center_y) ** 2) - radius
+
+    for _ in range(iterations):
+        inside = phi <= 0
+        outside = ~inside
+
+        c_in = float(np.mean(grayscale[inside])) if np.any(inside) else float(np.mean(grayscale))
+        c_out = float(np.mean(grayscale[outside])) if np.any(outside) else float(np.mean(grayscale))
+
+        data_force = (lambda_in * (grayscale - c_in) ** 2) - (lambda_out * (grayscale - c_out) ** 2)
+
+        phi_y, phi_x = np.gradient(phi)
+        norm = np.sqrt((phi_x * phi_x) + (phi_y * phi_y)) + 1e-8
+        nx = phi_x / norm
+        ny = phi_y / norm
+
+        nxx = np.gradient(nx, axis=1)
+        nyy = np.gradient(ny, axis=0)
+        curvature = nxx + nyy
+
+        phi = phi + (time_step * (data_force + (curvature_weight * curvature)))
+        phi = np.clip(phi, -20.0, 20.0)
+
+    output = np.where(phi <= 0, 255, 0).astype(np.uint8)
+    output = cv2.morphologyEx(output, cv2.MORPH_CLOSE, np.ones((3, 3), dtype=np.uint8), iterations=1)
+    return encode_png(output)

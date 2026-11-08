@@ -43,6 +43,12 @@ Open:
 ## Implemented endpoints
 
 - GET /api/v1/health
+- POST /api/v1/image-processing/filters/apply
+- POST /api/v1/image-processing/channels/convert
+- POST /api/v1/image-processing/channels/extract
+- POST /api/v1/image-processing/fundamentals/metadata
+- POST /api/v1/image-processing/fundamentals/kernel-window
+- POST /api/v1/image-processing/thresholding/apply
 - POST /api/v1/image-processing/edges/classical
 - POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity

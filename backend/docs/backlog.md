@@ -6,10 +6,10 @@
 Padronizar entrada de imagem e erros em **todos os endpoints já existentes**, sem mudar comportamento funcional dos algoritmos.
 
 Endpoints cobertos no B1:
-- `POST /api/v1/image-processing/grayscale`
-- `POST /api/v1/image-processing/blur/gaussian`
-- `POST /api/v1/image-processing/edges/sobel`
-- `POST /api/v1/image-processing/edges/canny`
+- `POST /api/v1/image-processing/channels/convert?target=gray`
+- `POST /api/v1/image-processing/filters/apply?filter_id=gaussian`
+- `POST /api/v1/image-processing/edges/classical?method=sobel`
+- `POST /api/v1/image-processing/edges/advanced?method=canny`
 
 Base atual:
 - Router: `backend/app/api/image_processing.py`
@@ -82,9 +82,9 @@ Base atual:
   - delega ao serviço.
 - [x] Mapear exceções de domínio para `HTTPException(400, detail=...)`.
 - [x] Manter validações específicas já existentes:
-  - gaussian: kernel ímpar > 1
-  - sobel: kernel ímpar e {1,3,5,7}
-  - canny: `threshold1 < threshold2`
+  - gaussian: `kernel_size` ímpar e >= 3
+  - sobel: `kernel_size` ímpar e >= 3 no fluxo clássico
+  - canny: `threshold1 < threshold2` no fluxo avançado
 
 ### Definição de pronto
 - [x] Fluxo de erro igual em todos endpoints.
@@ -92,7 +92,7 @@ Base atual:
 
 ## Tarefa 6 — Testes exatos (novos e ajustes)
 
-Editar `backend/tests/test_image_processing.py` (ou quebrar em `test_image_validation.py`).
+Editar `backend/tests/test_image_processing.py` e suítes específicas por domínio.
 
 ### Helpers de teste
 - [x] Atualizar helper para suportar tamanho variável:
@@ -101,9 +101,9 @@ Editar `backend/tests/test_image_processing.py` (ou quebrar em `test_image_valid
 ### Casos obrigatórios (exatos)
 
 #### A) Validação global de tipo/arquivo
-- [x] `test_all_endpoints_reject_unsupported_content_type` (parametrizado 4 endpoints)
-- [x] `test_all_endpoints_reject_empty_file` (parametrizado 4 endpoints)
-- [x] `test_all_endpoints_reject_invalid_image_bytes_with_image_content_type` (parametrizado 4 endpoints)
+- [x] `test_all_endpoints_reject_unsupported_content_type` (parametrizado por fluxos consolidados)
+- [x] `test_all_endpoints_reject_empty_file` (parametrizado por fluxos consolidados)
+- [x] `test_all_endpoints_reject_invalid_image_bytes_with_image_content_type` (parametrizado por fluxos consolidados)
 
 #### B) Validação global de dimensão
 - [x] `test_all_endpoints_reject_image_smaller_than_min_50x50` (ex.: 49x50)
@@ -138,7 +138,7 @@ No diretório raiz:
 Critério de aceite B1:
 - [x] Todos testes verdes.
 - [x] Endpoints existentes funcionando com mesmo contrato.
-- [x] Validação global ativa para os 4 endpoints.
+- [x] Validação global ativa para os 4 fluxos consolidados.
 
 ---
 

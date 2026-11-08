@@ -91,3 +91,38 @@ def apply_watershed_segmentation_from_bytes(
     scale = max(1, markers.max() - markers.min())
     output = np.uint8(np.clip((normalized / scale) * 255, 0, 255))
     return encode_png(output)
+
+
+def apply_kmeans_segmentation_from_bytes(
+    image_bytes: bytes,
+    n_clusters: int = 3,
+    max_iter: int = 10,
+    attempts: int = 5,
+    epsilon: float = 1.0,
+) -> bytes:
+    image = decode_image(image_bytes)
+    validate_dimensions(image)
+
+    if not isinstance(n_clusters, int) or not (2 <= n_clusters <= 8):
+        raise ValueError("n_clusters must be an integer between 2 and 8")
+    if not isinstance(max_iter, int) or not (1 <= max_iter <= 100):
+        raise ValueError("max_iter must be an integer between 1 and 100")
+    if not isinstance(attempts, int) or not (1 <= attempts <= 20):
+        raise ValueError("attempts must be an integer between 1 and 20")
+    if not (0.1 <= epsilon <= 10.0):
+        raise ValueError("epsilon must be between 0.1 and 10.0")
+
+    pixels = image.reshape((-1, 3)).astype(np.float32)
+    criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, max_iter, epsilon)
+    _, labels, _ = cv2.kmeans(
+        pixels,
+        n_clusters,
+        None,
+        criteria,
+        attempts,
+        cv2.KMEANS_PP_CENTERS,
+    )
+
+    labels = labels.reshape(image.shape[:2])
+    output = np.uint8((labels / max(1, n_clusters - 1)) * 255)
+    return encode_png(output)

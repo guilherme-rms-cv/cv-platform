@@ -63,6 +63,7 @@ Open:
 - POST /api/v1/image-processing/contours/metrics
 - POST /api/v1/image-processing/segmentation/threshold
 - POST /api/v1/image-processing/segmentation/watershed
+- POST /api/v1/image-processing/segmentation/kmeans
 
 Morphology operations available in `operation` query param:
 
@@ -105,6 +106,13 @@ Watershed segmentation parameters:
 - `marker_count`: integer between 2 and 10
 - `threshold`: float between 0 and 255
 - `kernel_size`: odd integer greater than or equal to 3
+
+K-means segmentation parameters:
+
+- `n_clusters`: integer between 2 and 8
+- `max_iter`: integer between 1 and 100
+- `attempts`: integer between 1 and 20
+- `epsilon`: float between 0.1 and 10.0
 
 ## Intial Structure
 

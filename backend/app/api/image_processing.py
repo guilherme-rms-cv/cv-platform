@@ -48,6 +48,7 @@ from app.services.image_processing.contours import (
     detect_contours_from_bytes,
 )
 from app.services.image_processing.segmentation import (
+    apply_kmeans_segmentation_from_bytes,
     apply_threshold_segmentation_from_bytes,
     apply_watershed_segmentation_from_bytes,
 )
@@ -680,6 +681,35 @@ async def segmentation_watershed(
             marker_count=marker_count,
             threshold=threshold,
             kernel_size=kernel_size,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/segmentation/kmeans")
+async def segmentation_kmeans(
+    file: UploadFile = File(...),
+    n_clusters: int = Query(3),
+    max_iter: int = Query(10),
+    attempts: int = Query(5),
+    epsilon: float = Query(1.0),
+):
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_kmeans_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            n_clusters=n_clusters,
+            max_iter=max_iter,
+            attempts=attempts,
+            epsilon=epsilon,
         )
     except (
         UnsupportedContentTypeError,

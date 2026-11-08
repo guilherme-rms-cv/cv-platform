@@ -47,7 +47,10 @@ from app.services.image_processing.contours import (
     contour_metrics_from_bytes,
     detect_contours_from_bytes,
 )
-from app.services.image_processing.segmentation import apply_threshold_segmentation_from_bytes
+from app.services.image_processing.segmentation import (
+    apply_threshold_segmentation_from_bytes,
+    apply_watershed_segmentation_from_bytes,
+)
 
 router = APIRouter(
     tags=["Image Processing"],
@@ -644,6 +647,39 @@ async def segmentation_threshold(
             max_value=max_value,
             block_size=block_size,
             c=c,
+        )
+    except (
+        UnsupportedContentTypeError,
+        EmptyFileError,
+        InvalidImageError,
+        InvalidImageSizeError,
+        ValueError,
+    ) as exc:
+        raise _as_bad_request(exc) from exc
+
+    return Response(content=output, media_type="image/png")
+
+
+@router.post("/image-processing/segmentation/watershed")
+async def segmentation_watershed(
+    file: UploadFile = File(...),
+    marker_count: int = Query(3),
+    threshold: float = Query(127.0, ge=0.0, le=255.0),
+    kernel_size: int = Query(5),
+):
+    if kernel_size % 2 == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="kernel_size must be an odd integer greater than or equal to 3",
+        )
+
+    try:
+        image_bytes = await _read_upload_image_bytes(file)
+        output = apply_watershed_segmentation_from_bytes(
+            image_bytes=image_bytes,
+            marker_count=marker_count,
+            threshold=threshold,
+            kernel_size=kernel_size,
         )
     except (
         UnsupportedContentTypeError,

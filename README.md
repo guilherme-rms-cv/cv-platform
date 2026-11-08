@@ -62,6 +62,7 @@ Open:
 - POST /api/v1/image-processing/contours/approximate
 - POST /api/v1/image-processing/contours/metrics
 - POST /api/v1/image-processing/segmentation/threshold
+- POST /api/v1/image-processing/segmentation/watershed
 
 Morphology operations available in `operation` query param:
 
@@ -98,6 +99,12 @@ Segmentation (threshold family) method options:
 - `adaptive_mean`
 - `adaptive_gaussian`
 - `local`
+
+Watershed segmentation parameters:
+
+- `marker_count`: integer between 2 and 10
+- `threshold`: float between 0 and 255
+- `kernel_size`: odd integer greater than or equal to 3
 
 ## Intial Structure
 

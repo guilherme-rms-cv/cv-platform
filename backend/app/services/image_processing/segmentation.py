@@ -1,3 +1,7 @@
+import cv2
+import numpy as np
+
+from app.services.image_processing.io_utils import decode_image, encode_png, validate_dimensions
 from app.services.image_processing.thresholding import apply_threshold_from_bytes
 
 
@@ -36,3 +40,54 @@ def apply_threshold_segmentation_from_bytes(
         block_size=block_size,
         c=c,
     )
+
+
+def apply_watershed_segmentation_from_bytes(
+    image_bytes: bytes,
+    marker_count: int = 3,
+    threshold: float = 127.0,
+    kernel_size: int = 5,
+) -> bytes:
+    image = decode_image(image_bytes)
+    validate_dimensions(image)
+
+    if not isinstance(marker_count, int) or not (2 <= marker_count <= 10):
+        raise ValueError("marker_count must be an integer between 2 and 10")
+    if not isinstance(kernel_size, int) or kernel_size < 3 or kernel_size % 2 == 0:
+        raise ValueError("kernel_size must be an odd integer greater than or equal to 3")
+    if not (0.0 <= threshold <= 255.0):
+        raise ValueError("threshold must be between 0 and 255")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(grayscale, (kernel_size, kernel_size), 0)
+    _, binary = cv2.threshold(blurred, threshold, 255, cv2.THRESH_BINARY)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    binary = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel, iterations=1)
+
+    dist = cv2.distanceTransform(binary, cv2.DIST_L2, 5)
+    _, sure_fg = cv2.threshold(dist, 0.35 * dist.max(), 255, 0)
+    sure_fg = np.uint8(sure_fg)
+    unknown = cv2.subtract(binary, sure_fg)
+
+    _, markers = cv2.connectedComponents(sure_fg)
+    markers = markers.astype(np.int32) + 1
+    markers[unknown == 255] = 0
+
+    if markers.max() < marker_count:
+        seed_mask = np.zeros_like(grayscale, dtype=np.uint8)
+        for index in range(marker_count):
+            y = int((index + 0.5) * grayscale.shape[0] / marker_count)
+            x = int((index + 0.5) * grayscale.shape[1] / marker_count)
+            cv2.circle(seed_mask, (x, y), max(2, min(grayscale.shape) // 20), 255, -1)
+        _, seed_markers = cv2.connectedComponents(seed_mask)
+        markers = seed_markers.astype(np.int32) + 1
+        markers[unknown == 255] = 0
+
+    watershed_image = cv2.cvtColor(grayscale, cv2.COLOR_GRAY2BGR)
+    cv2.watershed(watershed_image, markers)
+
+    normalized = markers - markers.min()
+    scale = max(1, markers.max() - markers.min())
+    output = np.uint8(np.clip((normalized / scale) * 255, 0, 255))
+    return encode_png(output)

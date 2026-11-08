@@ -13,7 +13,6 @@ _ENDPOINTS = [
     "/api/v1/image-processing/grayscale",
     "/api/v1/image-processing/blur/gaussian?kernel_size=3&sigma=1.2",
     "/api/v1/image-processing/edges/sobel?kernel_size=3",
-    "/api/v1/image-processing/edges/canny?threshold1=50&threshold2=150",
 ]
 
 
@@ -121,35 +120,6 @@ def test_sobel_rejects_kernel_size_outside_allowed_set():
 
     assert response.status_code == 400
     assert "kernel_size must be one of: 1, 3, 5, 7" in response.json()["detail"]
-
-
-def test_canny_success_returns_png_image():
-    payload = _build_test_png(width=60, height=60)
-
-    response = client.post(
-        "/api/v1/image-processing/edges/canny?threshold1=50&threshold2=150",
-        files={"file": ("sample.png", payload, "image/png")},
-    )
-
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("image/png")
-
-    output = np.frombuffer(response.content, dtype=np.uint8)
-    decoded = cv2.imdecode(output, cv2.IMREAD_UNCHANGED)
-    assert decoded is not None
-    assert len(decoded.shape) == 2
-
-
-def test_canny_rejects_invalid_threshold_order():
-    payload = _build_test_png(width=60, height=60)
-
-    response = client.post(
-        "/api/v1/image-processing/edges/canny?threshold1=170&threshold2=100",
-        files={"file": ("sample.png", payload, "image/png")},
-    )
-
-    assert response.status_code == 400
-    assert "threshold1 must be lower than threshold2" in response.json()["detail"]
 
 
 @pytest.mark.parametrize("endpoint", _ENDPOINTS)

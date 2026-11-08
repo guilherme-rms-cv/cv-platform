@@ -10,7 +10,6 @@ from app.services.image_processing.errors import (
 )
 from app.services.image_processing.filters import (
     apply_filter_from_bytes,
-    canny_edges_from_bytes,
     gaussian_blur_from_bytes,
     grayscale_from_bytes,
     sobel_edges_from_bytes,
@@ -132,31 +131,6 @@ async def sobel_edges(
     try:
         image_bytes = await _read_upload_image_bytes(file)
         output = sobel_edges_from_bytes(image_bytes, kernel_size=kernel_size)
-    except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
-        raise _as_bad_request(exc) from exc
-
-    return Response(content=output, media_type="image/png")
-
-
-@router.post("/image-processing/edges/canny")
-async def canny_edges(
-    file: UploadFile = File(...),
-    threshold1: float = Query(..., ge=0.0, le=255.0),
-    threshold2: float = Query(..., ge=0.0, le=255.0),
-):
-    if threshold1 >= threshold2:
-        raise HTTPException(
-            status_code=400,
-            detail="threshold1 must be lower than threshold2",
-        )
-
-    try:
-        image_bytes = await _read_upload_image_bytes(file)
-        output = canny_edges_from_bytes(
-            image_bytes,
-            threshold1=threshold1,
-            threshold2=threshold2,
-        )
     except (UnsupportedContentTypeError, EmptyFileError, InvalidImageError, InvalidImageSizeError) as exc:
         raise _as_bad_request(exc) from exc
 

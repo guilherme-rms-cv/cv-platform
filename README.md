@@ -46,7 +46,6 @@ Open:
 - POST /api/v1/image-processing/grayscale
 - POST /api/v1/image-processing/blur/gaussian
 - POST /api/v1/image-processing/edges/sobel
-- POST /api/v1/image-processing/edges/canny
 - POST /api/v1/image-processing/edges/classical
 - POST /api/v1/image-processing/edges/advanced
 - POST /api/v1/image-processing/histogram/intensity
@@ -88,7 +87,7 @@ Sobel parameters:
 
 - kernel_size: one of 1, 3, 5, 7
 
-Canny parameters:
+Canny is available via `POST /api/v1/image-processing/edges/advanced?method=canny`:
 
 - threshold1: float between 0 and 255
 - threshold2: float between 0 and 255

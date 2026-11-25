@@ -1,10 +1,7 @@
 # Interactive Learning Platform API
 
-Backend API for an interactive educational platform focused on:
-
-- Image Processing
-- Computer Vision
-- Computer Graphics
+Este repositório funciona como backend de Processamento Digital de Imagens (PDI) para o
+frontend ImageLab. No frontend, o proxy `/api/pdi` deve apontar para este backend.
 
 ## Technologies
 
@@ -19,26 +16,42 @@ Create and activate a virtual environment:
 python -m venv .venv
 ```
 
-Install backend dependencies and run API:
+Install backend dependencies and run API (porta 8001 para uso direto com o frontend):
 
 ```bash
 cd backend
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-Run frontend (no build step required):
+Com Docker Compose (publica `8001:8000`):
 
 ```bash
-cd ..
-python3 -m http.server 5500
+docker compose up --build
 ```
+
+O CORS aceita o frontend Vite em `http://localhost:5173` e
+`http://127.0.0.1:5173`. Em desenvolvimento, recomenda-se manter o proxy `/api/pdi` para evitar
+diferenças entre acesso direto e publicação.
 
 Open:
 
-- Frontend lab: http://127.0.0.1:5500/frontend/
-- API docs: http://127.0.0.1:8000/docs
+- API docs: http://127.0.0.1:8001/docs
+- OpenAPI versionado: `backend/openapi.json`
+
+Para atualizar o contrato versionado depois de alterar a API:
+
+```bash
+cd backend
+python gerar_openapi.py
+```
+
+Compatibilidade:
+
+- Rotas legadas permanecem em `/api/v1/image-processing/*`.
+- Fachada para o ImageLab: `/api/v1/abas`, `/api/v1/techniques`, `/api/v1/examples`,
+  `/api/v1/techniques/{id}/run` e `/api/v1/assets/{caminho}`.
 
 ## Implemented endpoints
 
@@ -166,26 +179,21 @@ Geometric transformations parameters:
   - `affine`: `affine_a00`, `affine_a01`, `affine_a02`, `affine_a10`, `affine_a11`, `affine_a12`
   - `perspective`: `perspective_p00`, `perspective_p01`, `perspective_p02`, `perspective_p10`, `perspective_p11`, `perspective_p12`, `perspective_p20`, `perspective_p21`, `perspective_p22`
 
-## Intial Structure
+## Structure
 
 ```bash
 backend/
 ├── app/
-│   ├── __init__.py
-│   │
 │   ├── main.py
-│   │
 │   ├── api/
-│   │   ├── __init__.py
-│   │   └── health.py
-│   │
-│   └── core/
-│       └── __init__.py
-│
+│   │   ├── health.py
+│   │   ├── image_processing.py
+│   │   └── pdi_facade.py
+│   ├── schemas/
+│   ├── services/image_processing/
+│   └── static/assets/
 ├── tests/
-│   └── __init__.py
-│
+├── openapi.json
 ├── requirements.txt
-├── .gitignore
-└── README.md
+└── Dockerfile
 ```

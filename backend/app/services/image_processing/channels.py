@@ -60,11 +60,11 @@ def _to_cmyk(image_bgr: np.ndarray) -> np.ndarray:
 def _convert(image_bgr: np.ndarray, target: str) -> np.ndarray:
     target_normalized = target.lower()
     if target_normalized in {"gray", "grayscale"}:
-        return cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
+        return cv2.cvtColor(image_bgr, cv2.COLOR_RGB2GRAY)
     if target_normalized == "hsv":
-        return cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV)
+        return cv2.cvtColor(image_bgr, cv2.COLOR_RGB2HSV)
     if target_normalized == "hsl":
-        return cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HLS)
+        return cv2.cvtColor(image_bgr, cv2.COLOR_RGB2HLS)
     if target_normalized == "hsi":
         return _to_hsi(image_bgr)
     if target_normalized in {"ycbcr", "ycrcb"}:
@@ -97,7 +97,7 @@ def _channel_matrix(image_bgr: np.ndarray, channel_id: str) -> np.ndarray:
         return hsv[:, :, index]
 
     if normalized in {"l", "a", "b_lab", "lab_l", "lab_a", "lab_b"}:
-        lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
+        lab = cv2.cvtColor(image_bgr, cv2.COLOR_RGB2LAB)
         index = {
             "l": 0,
             "lab_l": 0,

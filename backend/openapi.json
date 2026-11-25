@@ -1,0 +1,3788 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ImageLab PDI API",
+    "description": "API de Processamento Digital de Imagens da plataforma ImageLab, com rotas legadas e fachada de catálogo.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/edges/classical": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Edges Classical",
+        "operationId": "edges_classical_api_v1_image_processing_edges_classical_post",
+        "parameters": [
+          {
+            "name": "method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "title": "Kernel Size"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_edges_classical_api_v1_image_processing_edges_classical_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/edges/advanced": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Edges Advanced",
+        "operationId": "edges_advanced_api_v1_image_processing_edges_advanced_post",
+        "parameters": [
+          {
+            "name": "method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "title": "Kernel Size"
+            }
+          },
+          {
+            "name": "sigma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0,
+              "title": "Sigma"
+            }
+          },
+          {
+            "name": "sigma2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0,
+              "title": "Sigma2"
+            }
+          },
+          {
+            "name": "threshold1",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 50.0,
+              "title": "Threshold1"
+            }
+          },
+          {
+            "name": "threshold2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 150.0,
+              "title": "Threshold2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_edges_advanced_api_v1_image_processing_edges_advanced_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/filters/apply": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Filters Apply",
+        "operationId": "filters_apply_api_v1_image_processing_filters_apply_post",
+        "parameters": [
+          {
+            "name": "filter_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filter Id"
+            }
+          },
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "title": "Kernel Size"
+            }
+          },
+          {
+            "name": "sigma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.2,
+              "title": "Sigma"
+            }
+          },
+          {
+            "name": "sigma2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.4,
+              "title": "Sigma2"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0,
+              "title": "Amount"
+            }
+          },
+          {
+            "name": "d",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 5,
+              "title": "D"
+            }
+          },
+          {
+            "name": "sigma_color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 75.0,
+              "title": "Sigma Color"
+            }
+          },
+          {
+            "name": "sigma_space",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0.0,
+              "default": 75.0,
+              "title": "Sigma Space"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_filters_apply_api_v1_image_processing_filters_apply_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/channels/convert": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Channels Convert",
+        "operationId": "channels_convert_api_v1_image_processing_channels_convert_post",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_channels_convert_api_v1_image_processing_channels_convert_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/channels/extract": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Channels Extract",
+        "operationId": "channels_extract_api_v1_image_processing_channels_extract_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_channels_extract_api_v1_image_processing_channels_extract_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/fundamentals/metadata": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Fundamentals Metadata",
+        "operationId": "fundamentals_metadata_api_v1_image_processing_fundamentals_metadata_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_fundamentals_metadata_api_v1_image_processing_fundamentals_metadata_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/fundamentals/kernel-window": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Fundamentals Kernel Window",
+        "operationId": "fundamentals_kernel_window_api_v1_image_processing_fundamentals_kernel_window_post",
+        "parameters": [
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 3,
+              "title": "Kernel Size"
+            }
+          },
+          {
+            "name": "x",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Y"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "kernel",
+              "title": "Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_fundamentals_kernel_window_api_v1_image_processing_fundamentals_kernel_window_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/thresholding/apply": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Thresholding Apply",
+        "operationId": "thresholding_apply_api_v1_image_processing_thresholding_apply_post",
+        "parameters": [
+          {
+            "name": "method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 127.0,
+              "title": "Threshold"
+            }
+          },
+          {
+            "name": "max_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 255.0,
+              "title": "Max Value"
+            }
+          },
+          {
+            "name": "block_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 11,
+              "title": "Block Size"
+            }
+          },
+          {
+            "name": "c",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 2.0,
+              "title": "C"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_thresholding_apply_api_v1_image_processing_thresholding_apply_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/intensity": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Intensity",
+        "operationId": "histogram_intensity_api_v1_image_processing_histogram_intensity_post",
+        "parameters": [
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_intensity_api_v1_image_processing_histogram_intensity_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/rgb": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Rgb",
+        "operationId": "histogram_rgb_api_v1_image_processing_histogram_rgb_post",
+        "parameters": [
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_rgb_api_v1_image_processing_histogram_rgb_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/channel": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Channel",
+        "operationId": "histogram_channel_api_v1_image_processing_histogram_channel_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_channel_api_v1_image_processing_histogram_channel_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/normalized": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Normalized",
+        "operationId": "histogram_normalized_api_v1_image_processing_histogram_normalized_post",
+        "parameters": [
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_normalized_api_v1_image_processing_histogram_normalized_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/cumulative": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Cumulative",
+        "operationId": "histogram_cumulative_api_v1_image_processing_histogram_cumulative_post",
+        "parameters": [
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_cumulative_api_v1_image_processing_histogram_cumulative_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/hsv": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Hsv",
+        "operationId": "histogram_hsv_api_v1_image_processing_histogram_hsv_post",
+        "parameters": [
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 512,
+              "minimum": 2,
+              "default": 256,
+              "title": "Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_hsv_api_v1_image_processing_histogram_hsv_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/2d": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram 2D",
+        "operationId": "histogram_2d_api_v1_image_processing_histogram_2d_post",
+        "parameters": [
+          {
+            "name": "h_bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 180,
+              "minimum": 2,
+              "default": 32,
+              "title": "H Bins"
+            }
+          },
+          {
+            "name": "s_bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 256,
+              "minimum": 2,
+              "default": 32,
+              "title": "S Bins"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_2d_api_v1_image_processing_histogram_2d_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/histogram/transform": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Histogram Transform",
+        "operationId": "histogram_transform_api_v1_image_processing_histogram_transform_post",
+        "parameters": [
+          {
+            "name": "transform_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transform Id"
+            }
+          },
+          {
+            "name": "gamma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0.0,
+              "default": 1.0,
+              "title": "Gamma"
+            }
+          },
+          {
+            "name": "power",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0.0,
+              "default": 1.0,
+              "title": "Power"
+            }
+          },
+          {
+            "name": "gain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0.0,
+              "default": 1.0,
+              "title": "Gain"
+            }
+          },
+          {
+            "name": "clip_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0.0,
+              "default": 2.0,
+              "title": "Clip Limit"
+            }
+          },
+          {
+            "name": "tile_grid_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 2,
+              "default": 8,
+              "title": "Tile Grid Size"
+            }
+          },
+          {
+            "name": "lower_percentile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "default": 2.0,
+              "title": "Lower Percentile"
+            }
+          },
+          {
+            "name": "upper_percentile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "default": 98.0,
+              "title": "Upper Percentile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_histogram_transform_api_v1_image_processing_histogram_transform_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/morphology/apply": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Morphology Apply",
+        "operationId": "morphology_apply_api_v1_image_processing_morphology_apply_post",
+        "parameters": [
+          {
+            "name": "operation",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Operation"
+            }
+          },
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 3,
+              "title": "Kernel Size"
+            }
+          },
+          {
+            "name": "kernel_shape",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "rect",
+              "title": "Kernel Shape"
+            }
+          },
+          {
+            "name": "iterations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Iterations"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_morphology_apply_api_v1_image_processing_morphology_apply_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/geometric/transform": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Geometric Transform",
+        "operationId": "geometric_transform_api_v1_image_processing_geometric_transform_post",
+        "parameters": [
+          {
+            "name": "transform_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transform Id"
+            }
+          },
+          {
+            "name": "interpolation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "bilinear",
+              "title": "Interpolation"
+            }
+          },
+          {
+            "name": "tx",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Tx"
+            }
+          },
+          {
+            "name": "ty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Ty"
+            }
+          },
+          {
+            "name": "angle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Angle"
+            }
+          },
+          {
+            "name": "scale_x",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Scale X"
+            }
+          },
+          {
+            "name": "scale_y",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Scale Y"
+            }
+          },
+          {
+            "name": "reflect_axis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "x",
+              "title": "Reflect Axis"
+            }
+          },
+          {
+            "name": "shear_x",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Shear X"
+            }
+          },
+          {
+            "name": "shear_y",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Shear Y"
+            }
+          },
+          {
+            "name": "affine_a00",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Affine A00"
+            }
+          },
+          {
+            "name": "affine_a01",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Affine A01"
+            }
+          },
+          {
+            "name": "affine_a02",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Affine A02"
+            }
+          },
+          {
+            "name": "affine_a10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Affine A10"
+            }
+          },
+          {
+            "name": "affine_a11",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Affine A11"
+            }
+          },
+          {
+            "name": "affine_a12",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Affine A12"
+            }
+          },
+          {
+            "name": "perspective_p00",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Perspective P00"
+            }
+          },
+          {
+            "name": "perspective_p01",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P01"
+            }
+          },
+          {
+            "name": "perspective_p02",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P02"
+            }
+          },
+          {
+            "name": "perspective_p10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P10"
+            }
+          },
+          {
+            "name": "perspective_p11",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Perspective P11"
+            }
+          },
+          {
+            "name": "perspective_p12",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P12"
+            }
+          },
+          {
+            "name": "perspective_p20",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P20"
+            }
+          },
+          {
+            "name": "perspective_p21",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.0,
+              "title": "Perspective P21"
+            }
+          },
+          {
+            "name": "perspective_p22",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Perspective P22"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_geometric_transform_api_v1_image_processing_geometric_transform_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/contours/detect": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Contours Detect",
+        "operationId": "contours_detect_api_v1_image_processing_contours_detect_post",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "contours",
+              "title": "Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_contours_detect_api_v1_image_processing_contours_detect_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/contours/approximate": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Contours Approximate",
+        "operationId": "contours_approximate_api_v1_image_processing_contours_approximate_post",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "contours",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "epsilon_ratio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0.0,
+              "default": 0.02,
+              "title": "Epsilon Ratio"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_contours_approximate_api_v1_image_processing_contours_approximate_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/contours/metrics": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Contours Metrics",
+        "operationId": "contours_metrics_api_v1_image_processing_contours_metrics_post",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "contours",
+              "title": "Mode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_contours_metrics_api_v1_image_processing_contours_metrics_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/threshold": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Threshold",
+        "operationId": "segmentation_threshold_api_v1_image_processing_segmentation_threshold_post",
+        "parameters": [
+          {
+            "name": "method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 127.0,
+              "title": "Threshold"
+            }
+          },
+          {
+            "name": "max_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 255.0,
+              "title": "Max Value"
+            }
+          },
+          {
+            "name": "block_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 11,
+              "title": "Block Size"
+            }
+          },
+          {
+            "name": "c",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 2.0,
+              "title": "C"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_threshold_api_v1_image_processing_segmentation_threshold_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/watershed": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Watershed",
+        "operationId": "segmentation_watershed_api_v1_image_processing_segmentation_watershed_post",
+        "parameters": [
+          {
+            "name": "marker_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 3,
+              "title": "Marker Count"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 255.0,
+              "minimum": 0.0,
+              "default": 127.0,
+              "title": "Threshold"
+            }
+          },
+          {
+            "name": "kernel_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "title": "Kernel Size"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_watershed_api_v1_image_processing_segmentation_watershed_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/kmeans": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Kmeans",
+        "operationId": "segmentation_kmeans_api_v1_image_processing_segmentation_kmeans_post",
+        "parameters": [
+          {
+            "name": "n_clusters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 3,
+              "title": "N Clusters"
+            }
+          },
+          {
+            "name": "max_iter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "title": "Max Iter"
+            }
+          },
+          {
+            "name": "attempts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "title": "Attempts"
+            }
+          },
+          {
+            "name": "epsilon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Epsilon"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_kmeans_api_v1_image_processing_segmentation_kmeans_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/grabcut": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Grabcut",
+        "operationId": "segmentation_grabcut_api_v1_image_processing_segmentation_grabcut_post",
+        "parameters": [
+          {
+            "name": "iterations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "title": "Iterations"
+            }
+          },
+          {
+            "name": "rect_x",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rect X"
+            }
+          },
+          {
+            "name": "rect_y",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rect Y"
+            }
+          },
+          {
+            "name": "rect_w",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rect W"
+            }
+          },
+          {
+            "name": "rect_h",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rect H"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_grabcut_api_v1_image_processing_segmentation_grabcut_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/snakes": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Snakes",
+        "operationId": "segmentation_snakes_api_v1_image_processing_segmentation_snakes_post",
+        "parameters": [
+          {
+            "name": "iterations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 120,
+              "title": "Iterations"
+            }
+          },
+          {
+            "name": "points_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 120,
+              "title": "Points Count"
+            }
+          },
+          {
+            "name": "smooth_sigma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.2,
+              "title": "Smooth Sigma"
+            }
+          },
+          {
+            "name": "alpha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.1,
+              "title": "Alpha"
+            }
+          },
+          {
+            "name": "beta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.2,
+              "title": "Beta"
+            }
+          },
+          {
+            "name": "edge_weight",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.5,
+              "title": "Edge Weight"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.25,
+              "title": "Step"
+            }
+          },
+          {
+            "name": "init_cx",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Cx"
+            }
+          },
+          {
+            "name": "init_cy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Cy"
+            }
+          },
+          {
+            "name": "init_radius",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Radius"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_snakes_api_v1_image_processing_segmentation_snakes_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/image-processing/segmentation/level-set": {
+      "post": {
+        "tags": [
+          "Image Processing"
+        ],
+        "summary": "Segmentation Level Set",
+        "operationId": "segmentation_level_set_api_v1_image_processing_segmentation_level_set_post",
+        "parameters": [
+          {
+            "name": "iterations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 180,
+              "title": "Iterations"
+            }
+          },
+          {
+            "name": "smooth_sigma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Smooth Sigma"
+            }
+          },
+          {
+            "name": "time_step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.2,
+              "title": "Time Step"
+            }
+          },
+          {
+            "name": "curvature_weight",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0.25,
+              "title": "Curvature Weight"
+            }
+          },
+          {
+            "name": "lambda_in",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Lambda In"
+            }
+          },
+          {
+            "name": "lambda_out",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 1.0,
+              "title": "Lambda Out"
+            }
+          },
+          {
+            "name": "init_cx",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Cx"
+            }
+          },
+          {
+            "name": "init_cy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Cy"
+            }
+          },
+          {
+            "name": "init_radius",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Init Radius"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segmentation_level_set_api_v1_image_processing_segmentation_level_set_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/abas": {
+      "get": {
+        "tags": [
+          "PDI Facade"
+        ],
+        "summary": "Listar Abas",
+        "operationId": "listar_abas_api_v1_abas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Aba"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Abas Api V1 Abas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/techniques": {
+      "get": {
+        "tags": [
+          "PDI Facade"
+        ],
+        "summary": "Listar Tecnicas",
+        "operationId": "listar_tecnicas_api_v1_techniques_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "$ref": "#/components/schemas/ManifestoPublico"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object",
+                  "title": "Response Listar Tecnicas Api V1 Techniques Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/examples": {
+      "get": {
+        "tags": [
+          "PDI Facade"
+        ],
+        "summary": "Listar Exemplos",
+        "operationId": "listar_exemplos_api_v1_examples_get",
+        "parameters": [
+          {
+            "name": "aba",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aba"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Exemplo"
+                  },
+                  "title": "Response Listar Exemplos Api V1 Examples Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{caminho}": {
+      "get": {
+        "tags": [
+          "PDI Facade"
+        ],
+        "summary": "Obter Asset",
+        "operationId": "obter_asset_api_v1_assets__caminho__get",
+        "parameters": [
+          {
+            "name": "caminho",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Caminho"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/techniques/{id}/run": {
+      "post": {
+        "tags": [
+          "PDI Facade"
+        ],
+        "summary": "Executar Tecnica",
+        "operationId": "executar_tecnica_api_v1_techniques__id__run_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_executar_tecnica_api_v1_techniques__id__run_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaExecucao"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Aba": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "ordem": {
+            "type": "integer",
+            "title": "Ordem"
+          },
+          "icone": {
+            "type": "string",
+            "title": "Icone"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Textos"
+            },
+            "type": "object",
+            "title": "Textos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "ordem",
+          "icone",
+          "textos"
+        ],
+        "title": "Aba"
+      },
+      "Aviso": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo"
+        ],
+        "title": "Aviso"
+      },
+      "Body_channels_convert_api_v1_image_processing_channels_convert_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_channels_convert_api_v1_image_processing_channels_convert_post"
+      },
+      "Body_channels_extract_api_v1_image_processing_channels_extract_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_channels_extract_api_v1_image_processing_channels_extract_post"
+      },
+      "Body_contours_approximate_api_v1_image_processing_contours_approximate_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_contours_approximate_api_v1_image_processing_contours_approximate_post"
+      },
+      "Body_contours_detect_api_v1_image_processing_contours_detect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_contours_detect_api_v1_image_processing_contours_detect_post"
+      },
+      "Body_contours_metrics_api_v1_image_processing_contours_metrics_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_contours_metrics_api_v1_image_processing_contours_metrics_post"
+      },
+      "Body_edges_advanced_api_v1_image_processing_edges_advanced_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_edges_advanced_api_v1_image_processing_edges_advanced_post"
+      },
+      "Body_edges_classical_api_v1_image_processing_edges_classical_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_edges_classical_api_v1_image_processing_edges_classical_post"
+      },
+      "Body_executar_tecnica_api_v1_techniques__id__run_post": {
+        "properties": {
+          "imagem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagem"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "exemplo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exemplo"
+          },
+          "detalhar": {
+            "type": "string",
+            "title": "Detalhar",
+            "default": "false"
+          },
+          "parametros": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametros"
+          }
+        },
+        "type": "object",
+        "title": "Body_executar_tecnica_api_v1_techniques__id__run_post"
+      },
+      "Body_filters_apply_api_v1_image_processing_filters_apply_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_filters_apply_api_v1_image_processing_filters_apply_post"
+      },
+      "Body_fundamentals_kernel_window_api_v1_image_processing_fundamentals_kernel_window_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_fundamentals_kernel_window_api_v1_image_processing_fundamentals_kernel_window_post"
+      },
+      "Body_fundamentals_metadata_api_v1_image_processing_fundamentals_metadata_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_fundamentals_metadata_api_v1_image_processing_fundamentals_metadata_post"
+      },
+      "Body_geometric_transform_api_v1_image_processing_geometric_transform_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_geometric_transform_api_v1_image_processing_geometric_transform_post"
+      },
+      "Body_histogram_2d_api_v1_image_processing_histogram_2d_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_2d_api_v1_image_processing_histogram_2d_post"
+      },
+      "Body_histogram_channel_api_v1_image_processing_histogram_channel_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_channel_api_v1_image_processing_histogram_channel_post"
+      },
+      "Body_histogram_cumulative_api_v1_image_processing_histogram_cumulative_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_cumulative_api_v1_image_processing_histogram_cumulative_post"
+      },
+      "Body_histogram_hsv_api_v1_image_processing_histogram_hsv_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_hsv_api_v1_image_processing_histogram_hsv_post"
+      },
+      "Body_histogram_intensity_api_v1_image_processing_histogram_intensity_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_intensity_api_v1_image_processing_histogram_intensity_post"
+      },
+      "Body_histogram_normalized_api_v1_image_processing_histogram_normalized_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_normalized_api_v1_image_processing_histogram_normalized_post"
+      },
+      "Body_histogram_rgb_api_v1_image_processing_histogram_rgb_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_rgb_api_v1_image_processing_histogram_rgb_post"
+      },
+      "Body_histogram_transform_api_v1_image_processing_histogram_transform_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_histogram_transform_api_v1_image_processing_histogram_transform_post"
+      },
+      "Body_morphology_apply_api_v1_image_processing_morphology_apply_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_morphology_apply_api_v1_image_processing_morphology_apply_post"
+      },
+      "Body_segmentation_grabcut_api_v1_image_processing_segmentation_grabcut_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_grabcut_api_v1_image_processing_segmentation_grabcut_post"
+      },
+      "Body_segmentation_kmeans_api_v1_image_processing_segmentation_kmeans_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_kmeans_api_v1_image_processing_segmentation_kmeans_post"
+      },
+      "Body_segmentation_level_set_api_v1_image_processing_segmentation_level_set_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_level_set_api_v1_image_processing_segmentation_level_set_post"
+      },
+      "Body_segmentation_snakes_api_v1_image_processing_segmentation_snakes_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_snakes_api_v1_image_processing_segmentation_snakes_post"
+      },
+      "Body_segmentation_threshold_api_v1_image_processing_segmentation_threshold_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_threshold_api_v1_image_processing_segmentation_threshold_post"
+      },
+      "Body_segmentation_watershed_api_v1_image_processing_segmentation_watershed_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_segmentation_watershed_api_v1_image_processing_segmentation_watershed_post"
+      },
+      "Body_thresholding_apply_api_v1_image_processing_thresholding_apply_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_thresholding_apply_api_v1_image_processing_thresholding_apply_post"
+      },
+      "CodigoErro": {
+        "type": "string",
+        "enum": [
+          "ARQUIVO_GRANDE_DEMAIS",
+          "TIPO_NAO_SUPORTADO",
+          "IMAGEM_PEQUENA_DEMAIS",
+          "PROPORCAO_INVALIDA",
+          "PIXELS_DEMAIS",
+          "VIDEO_LONGO_DEMAIS",
+          "ENTRADA_FALTANDO",
+          "PARAMETRO_INVALIDO",
+          "TECNICA_SO_TEORICA",
+          "PIPELINE_TAMANHO_INVALIDO",
+          "PIPELINE_TIPO_INCOMPATIVEL",
+          "PIPELINE_TECNICA_NAO_PERMITIDA",
+          "TECNICA_NAO_ENCONTRADA",
+          "TECNICA_INDISPONIVEL",
+          "SERVIDOR_OCUPADO",
+          "TEMPO_ESGOTADO",
+          "ERRO_INTERNO"
+        ],
+        "title": "CodigoErro"
+      },
+      "Erro": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodigoErro"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Codigo",
+            "description": "Codigo de erro da fachada"
+          },
+          "detalhes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detalhes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "detalhes"
+        ],
+        "title": "Erro"
+      },
+      "EtapaInterna": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Textos"
+            },
+            "type": "object",
+            "title": "Textos"
+          },
+          "imagem": {
+            "type": "string",
+            "title": "Imagem"
+          },
+          "imagens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Imagens"
+          },
+          "medidas": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Medidas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "textos",
+          "imagem"
+        ],
+        "title": "EtapaInterna"
+      },
+      "Exemplo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "abas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Abas"
+          },
+          "arquivos": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Arquivos"
+          },
+          "licenca": {
+            "type": "string",
+            "title": "Licenca"
+          },
+          "credito": {
+            "type": "string",
+            "title": "Credito"
+          },
+          "textos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TextosExemplo"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Textos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "abas",
+          "arquivos",
+          "licenca",
+          "credito"
+        ],
+        "title": "Exemplo"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InfoEntrada": {
+        "properties": {
+          "original": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Original"
+          },
+          "usada": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Usada"
+          },
+          "redimensionada": {
+            "type": "boolean",
+            "title": "Redimensionada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original",
+          "usada",
+          "redimensionada"
+        ],
+        "title": "InfoEntrada"
+      },
+      "Limites": {
+        "properties": {
+          "max_px": {
+            "type": "integer",
+            "title": "Max Px",
+            "default": 200
+          },
+          "timeout_s": {
+            "type": "number",
+            "title": "Timeout S",
+            "default": 30.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Limites"
+      },
+      "ManifestoPublico": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id"
+          },
+          "aba": {
+            "type": "string",
+            "title": "Aba"
+          },
+          "familia": {
+            "type": "string",
+            "title": "Familia"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Textos"
+            },
+            "type": "object",
+            "title": "Textos"
+          },
+          "no_pipeline": {
+            "type": "boolean",
+            "title": "No Pipeline"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel",
+            "default": true
+          },
+          "executavel": {
+            "type": "boolean",
+            "title": "Executavel",
+            "default": true
+          },
+          "ordem": {
+            "type": "integer",
+            "title": "Ordem",
+            "default": 100
+          },
+          "entradas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Tipo"
+            },
+            "type": "object",
+            "title": "Entradas"
+          },
+          "saidas": {
+            "items": {
+              "$ref": "#/components/schemas/Tipo"
+            },
+            "type": "array",
+            "title": "Saidas"
+          },
+          "parametros": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Parametro"
+            },
+            "type": "object",
+            "title": "Parametros"
+          },
+          "exemplos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exemplos"
+          },
+          "etapas_internas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Etapas Internas"
+          },
+          "textos_etapas": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/Textos"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Textos Etapas"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limites"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "aba",
+          "familia",
+          "textos",
+          "no_pipeline"
+        ],
+        "title": "ManifestoPublico"
+      },
+      "Parametro": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "int",
+              "float",
+              "enum",
+              "bool",
+              "regiao",
+              "ponto"
+            ],
+            "title": "Tipo"
+          },
+          "padrao": {
+            "title": "Padrao"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TextosParametro"
+            },
+            "type": "object",
+            "title": "Textos"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "passo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passo"
+          },
+          "opcoes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opcoes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "padrao",
+          "textos"
+        ],
+        "title": "Parametro"
+      },
+      "RespostaExecucao": {
+        "properties": {
+          "tecnica": {
+            "type": "string",
+            "title": "Tecnica"
+          },
+          "entradas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InfoEntrada"
+            },
+            "type": "object",
+            "title": "Entradas"
+          },
+          "saidas": {
+            "$ref": "#/components/schemas/Saidas"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "tempo_ms": {
+            "type": "integer",
+            "title": "Tempo Ms"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/Aviso"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "etapas_internas": {
+            "items": {
+              "$ref": "#/components/schemas/EtapaInterna"
+            },
+            "type": "array",
+            "title": "Etapas Internas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tecnica",
+          "entradas",
+          "saidas",
+          "codigo",
+          "tempo_ms",
+          "avisos"
+        ],
+        "title": "RespostaExecucao"
+      },
+      "Saidas": {
+        "properties": {
+          "Imagem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagem"
+          },
+          "Visualizacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visualizacao"
+          },
+          "Mascara": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mascara"
+          },
+          "Medidas": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medidas"
+          },
+          "Contornos": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array",
+                    "maxItems": 2,
+                    "minItems": 2
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contornos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Saidas"
+      },
+      "Textos": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome",
+          "descricao"
+        ],
+        "title": "Textos"
+      },
+      "TextosExemplo": {
+        "properties": {
+          "licenca": {
+            "type": "string",
+            "title": "Licenca"
+          },
+          "credito": {
+            "type": "string",
+            "title": "Credito"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "licenca",
+          "credito"
+        ],
+        "title": "TextosExemplo"
+      },
+      "TextosParametro": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "ajuda": {
+            "type": "string",
+            "title": "Ajuda"
+          },
+          "opcoes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opcoes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome",
+          "ajuda"
+        ],
+        "title": "TextosParametro"
+      },
+      "Tipo": {
+        "type": "string",
+        "enum": [
+          "Imagem",
+          "Mascara",
+          "Caixas",
+          "Classes",
+          "Keypoints",
+          "Contornos",
+          "MapaDeProfundidade",
+          "NuvemDePontos",
+          "Mesh",
+          "Texto",
+          "Video",
+          "Medidas",
+          "Visualizacao"
+        ],
+        "title": "Tipo"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

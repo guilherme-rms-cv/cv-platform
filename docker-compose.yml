@@ -1,0 +1,9 @@
+services:
+  pdi-backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: cv-platform-pdi
+    ports:
+      - "8001:8000"
+    restart: unless-stopped

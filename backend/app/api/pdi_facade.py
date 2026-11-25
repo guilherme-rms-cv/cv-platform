@@ -1,0 +1,1409 @@
+from __future__ import annotations
+
+import base64
+import json
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, NoReturn
+
+import cv2
+import numpy as np
+from fastapi import APIRouter, File, Form, UploadFile
+from fastapi.responses import FileResponse
+
+from app.api.facade_errors import FacadeAPIError
+from app.schemas.pdi_facade import (
+    Aba,
+    Aviso,
+    CodigoErro,
+    Erro,
+    EtapaInterna,
+    Exemplo,
+    InfoEntrada,
+    ManifestoPublico,
+    Parametro,
+    RespostaExecucao,
+    Saidas,
+    Textos,
+    TextosExemplo,
+    TextosParametro,
+    Tipo,
+)
+from app.services.image_processing.channels import convert_color_space_from_bytes, extract_channel_from_bytes
+from app.services.image_processing.contours import (
+    approximate_contours_from_bytes,
+    contour_metrics_from_bytes,
+    detect_contours_from_bytes,
+)
+from app.services.image_processing.edges import apply_advanced_edges_from_bytes, apply_classical_edges_from_bytes
+from app.services.image_processing.errors import (
+    EmptyFileError,
+    InvalidImageError,
+    InvalidImageSizeError,
+    UnsupportedContentTypeError,
+)
+from app.services.image_processing.filters import apply_filter_from_bytes
+from app.services.image_processing.fundamentals import image_metadata_from_bytes, kernel_window_from_bytes
+from app.services.image_processing.geometric_transformations import apply_geometric_transform_from_bytes
+from app.services.image_processing.histogram import (
+    apply_histogram_transform_from_bytes,
+    histogram_2d_from_bytes,
+    histogram_channel_from_bytes,
+    histogram_cumulative_from_bytes,
+    histogram_hsv_from_bytes,
+    histogram_intensity_from_bytes,
+    histogram_normalized_from_bytes,
+    histogram_rgb_from_bytes,
+)
+from app.services.image_processing.io_utils import decode_image
+from app.services.image_processing.morphology import apply_morphology_from_bytes
+from app.services.image_processing.segmentation import (
+    apply_grabcut_segmentation_from_bytes,
+    apply_kmeans_segmentation_from_bytes,
+    apply_level_set_segmentation_from_bytes,
+    apply_snakes_segmentation_from_bytes,
+    apply_threshold_segmentation_from_bytes,
+    apply_watershed_segmentation_from_bytes,
+)
+from app.services.image_processing.thresholding import apply_threshold_from_bytes
+
+router = APIRouter(tags=["PDI Facade"])
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+ASSETS_DIR = BASE_DIR / "app" / "static" / "assets"
+EXAMPLES_DIR = ASSETS_DIR / "examples"
+ALLOWED_CONTENT_TYPES = {"image/png", "image/jpeg", "image/jpg"}
+
+
+@dataclass(slots=True)
+class TecnicaDef:
+    manifesto: ManifestoPublico
+    executar: Callable[[bytes, dict[str, Any]], Saidas]
+
+
+TRADUCOES_PT_EN_ES: dict[str, tuple[str, str]] = {
+    "Fundamentos": ("Fundamentals", "Fundamentos"),
+    "Medições e inspeção.": ("Measurement and inspection.", "Mediciones e inspección."),
+    "Canais": ("Channels", "Canales"),
+    "Conversão de espaço e extração.": ("Color-space conversion and extraction.", "Conversión de espacio y extracción."),
+    "Filtros": ("Filters", "Filtros"),
+    "Suavização e realce.": ("Smoothing and enhancement.", "Suavizado y realce."),
+    "Bordas": ("Edges", "Bordes"),
+    "Detecção de bordas.": ("Edge detection.", "Detección de bordes."),
+    "Histograma": ("Histogram", "Histograma"),
+    "Análise de distribuição.": ("Distribution analysis.", "Análisis de distribución."),
+    "Morfologia": ("Morphology", "Morfología"),
+    "Operações morfológicas.": ("Morphological operations.", "Operaciones morfológicas."),
+    "Transformações": ("Transformations", "Transformaciones"),
+    "Transformações geométricas.": ("Geometric transformations.", "Transformaciones geométricas."),
+    "Contornos": ("Contours", "Contornos"),
+    "Extração e métricas.": ("Extraction and measurements.", "Extracción y métricas."),
+    "Segmentação": ("Segmentation", "Segmentación"),
+    "Métodos de segmentação.": ("Segmentation methods.", "Métodos de segmentación."),
+    "Metadados da imagem": ("Image metadata", "Metadatos de la imagen"),
+    "Retorna medidas básicas da entrada.": ("Returns basic input measurements.", "Devuelve medidas básicas de la entrada."),
+    "Janela do kernel": ("Kernel window", "Ventana del núcleo"),
+    "Inspeciona janela local ou resumo total.": ("Inspects a local window or the full summary.", "Inspecciona una ventana local o el resumen total."),
+    "Conversão de espaço de cor": ("Color-space conversion", "Conversión de espacio de color"),
+    "Converte a imagem para outro espaço de cor.": ("Converts the image to another color space.", "Convierte la imagen a otro espacio de color."),
+    "Extração de canal": ("Channel extraction", "Extracción de canal"),
+    "Extrai um canal específico.": ("Extracts one specific channel.", "Extrae un canal específico."),
+    "Aplica filtros lineares e não lineares.": ("Applies linear and nonlinear filters.", "Aplica filtros lineales y no lineales."),
+    "Bordas clássicas": ("Classical edges", "Bordes clásicos"),
+    "Roberts, Prewitt, Sobel, Scharr e Laplaciano.": ("Roberts, Prewitt, Sobel, Scharr, and Laplacian.", "Roberts, Prewitt, Sobel, Scharr y Laplaciano."),
+    "Bordas avançadas": ("Advanced edges", "Bordes avanzados"),
+    "Canny, LoG, DoG e zero-crossing.": ("Canny, LoG, DoG, and zero-crossing.", "Canny, LoG, DoG y cruce por cero."),
+    "Limiarização": ("Thresholding", "Umbralización"),
+    "Limiarização clássica e adaptativa.": ("Classical and adaptive thresholding.", "Umbralización clásica y adaptativa."),
+    "Histograma de intensidade": ("Intensity histogram", "Histograma de intensidad"),
+    "Contagens no canal de cinza.": ("Counts in the grayscale channel.", "Conteos en el canal gris."),
+    "Histograma por canal RGB.": ("Histogram for each RGB channel.", "Histograma por canal RGB."),
+    "Histograma por canal": ("Histogram by channel", "Histograma por canal"),
+    "Histograma de um canal selecionado.": ("Histogram of a selected channel.", "Histograma de un canal seleccionado."),
+    "Histograma normalizado": ("Normalized histogram", "Histograma normalizado"),
+    "Histograma em probabilidade.": ("Histogram expressed as probabilities.", "Histograma expresado como probabilidades."),
+    "Histograma cumulativo": ("Cumulative histogram", "Histograma acumulativo"),
+    "Acumulado da intensidade.": ("Cumulative intensity counts.", "Conteos acumulados de intensidad."),
+    "Histograma conjunto HxS.": ("Joint H×S histogram.", "Histograma conjunto H×S."),
+    "Transformação de histograma": ("Histogram transformation", "Transformación de histograma"),
+    "Equalização e transformações de contraste.": ("Equalization and contrast transformations.", "Ecualización y transformaciones de contraste."),
+    "Operações morfológicas clássicas.": ("Classical morphological operations.", "Operaciones morfológicas clásicas."),
+    "Transformação geométrica": ("Geometric transformation", "Transformación geométrica"),
+    "Translação, rotação, escala e afins.": ("Translation, rotation, scaling, and affine transforms.", "Traslación, rotación, escala y transformaciones afines."),
+    "Detecção de contornos": ("Contour detection", "Detección de contornos"),
+    "Encontra contornos e hierarquia.": ("Finds contours and hierarchy.", "Encuentra contornos y jerarquía."),
+    "Aproximação de contornos": ("Contour approximation", "Aproximación de contornos"),
+    "Aproxima contornos por polígonos.": ("Approximates contours with polygons.", "Aproxima contornos con polígonos."),
+    "Métricas de contornos": ("Contour measurements", "Métricas de contornos"),
+    "Área, perímetro e métricas geométricas.": ("Area, perimeter, and geometric measurements.", "Área, perímetro y métricas geométricas."),
+    "Segmentação por limiar": ("Threshold segmentation", "Segmentación por umbral"),
+    "Segmentação por limiar global e adaptativo.": ("Global and adaptive threshold segmentation.", "Segmentación por umbral global y adaptativo."),
+    "Segmentação por watershed.": ("Watershed segmentation.", "Segmentación por watershed."),
+    "Segmentação por agrupamento.": ("Clustering segmentation.", "Segmentación por agrupamiento."),
+    "Segmentação iterativa com retângulo opcional.": ("Iterative segmentation with an optional rectangle.", "Segmentación iterativa con un rectángulo opcional."),
+    "Snakes": ("Snakes", "Contornos activos"),
+    "Contorno ativo clássico.": ("Classical active contour.", "Contorno activo clásico."),
+    "Segmentação por level set.": ("Level-set segmentation.", "Segmentación por conjunto de nivel."),
+    "Método": ("Method", "Método"),
+    "Modo": ("Mode", "Modo"),
+    "Filtro": ("Filter", "Filtro"),
+    "Canal": ("Channel", "Canal"),
+    "Destino": ("Target", "Destino"),
+    "Operação": ("Operation", "Operación"),
+    "Iterações": ("Iterations", "Iteraciones"),
+    "Parâmetros": ("Parameters", "Parámetros"),
+    "3, 4 ou 5": ("3, 4, or 5", "3, 4 o 5"),
+    "Coordenada x da janela": ("Window x coordinate", "Coordenada x de la ventana"),
+    "Coordenada y da janela": ("Window y coordinate", "Coordenada y de la ventana"),
+    "kernel ou full": ("kernel or full", "kernel o full"),
+    "Espaço de cor de saída": ("Output color space", "Espacio de color de salida"),
+    "Canal para extração": ("Channel to extract", "Canal a extraer"),
+    "Método de filtragem": ("Filtering method", "Método de filtrado"),
+    "Tamanho ímpar >= 3": ("Odd size >= 3", "Tamaño impar >= 3"),
+    "Desvio padrão": ("Standard deviation", "Desviación estándar"),
+    "Segundo sigma": ("Second sigma", "Segundo sigma"),
+    "Ganho do unsharp": ("Unsharp gain", "Ganancia de realce"),
+    "Janela do bilateral": ("Bilateral window", "Ventana bilateral"),
+    "Dispersão de cor": ("Color dispersion", "Dispersión de color"),
+    "Dispersão espacial": ("Spatial dispersion", "Dispersión espacial"),
+    "Operador de borda": ("Edge operator", "Operador de borde"),
+    "Detector avançado": ("Advanced detector", "Detector avanzado"),
+    "Limiar inferior": ("Lower threshold", "Umbral inferior"),
+    "Limiar superior": ("Upper threshold", "Umbral superior"),
+    "Método de limiarização": ("Thresholding method", "Método de umbralización"),
+    "Limiar": ("Threshold", "Umbral"),
+    "Valor máximo": ("Maximum value", "Valor máximo"),
+    "Janela ímpar >= 3": ("Odd window >= 3", "Ventana impar >= 3"),
+    "Constante da adaptação": ("Adaptation constant", "Constante de adaptación"),
+    "Quantidade de bins": ("Number of bins", "Cantidad de intervalos"),
+    "Canal para análise": ("Channel to analyze", "Canal a analizar"),
+    "Bins de matiz": ("Hue bins", "Intervalos de matiz"),
+    "Bins de saturação": ("Saturation bins", "Intervalos de saturación"),
+    "Tipo de transformação": ("Transformation type", "Tipo de transformación"),
+    "Expoente": ("Exponent", "Exponente"),
+    "Ganho": ("Gain", "Ganancia"),
+    "CLAHE clip": ("CLAHE clip limit", "Límite de recorte CLAHE"),
+    "Grade CLAHE": ("CLAHE grid", "Cuadrícula CLAHE"),
+    "Percentil baixo": ("Lower percentile", "Percentil inferior"),
+    "Percentil alto": ("Upper percentile", "Percentil superior"),
+    "Operação morfológica": ("Morphological operation", "Operación morfológica"),
+    "Forma do kernel": ("Kernel shape", "Forma del núcleo"),
+    "Número de iterações": ("Number of iterations", "Número de iteraciones"),
+    "Tipo de interpolação": ("Interpolation type", "Tipo de interpolación"),
+    "Deslocamento x": ("X displacement", "Desplazamiento x"),
+    "Deslocamento y": ("Y displacement", "Desplazamiento y"),
+    "Rotação em graus": ("Rotation in degrees", "Rotación en grados"),
+    "Escala em x": ("X scale", "Escala en x"),
+    "Escala em y": ("Y scale", "Escala en y"),
+    "Eixo de reflexão": ("Reflection axis", "Eje de reflexión"),
+    "Cisalhamento x": ("X shear", "Cizallamiento x"),
+    "Cisalhamento y": ("Y shear", "Cizallamiento y"),
+    "Matriz afim": ("Affine matrix", "Matriz afín"),
+    "Matriz perspectiva": ("Perspective matrix", "Matriz de perspectiva"),
+    "Modo de recuperação": ("Retrieval mode", "Modo de recuperación"),
+    "Razão da aproximação": ("Approximation ratio", "Razón de aproximación"),
+    "Método de segmentação": ("Segmentation method", "Método de segmentación"),
+    "Constante": ("Constant", "Constante"),
+    "Quantidade de marcadores": ("Number of markers", "Cantidad de marcadores"),
+    "Quantidade de clusters": ("Number of clusters", "Cantidad de grupos"),
+    "Iterações máximas": ("Maximum iterations", "Iteraciones máximas"),
+    "Tentativas": ("Attempts", "Intentos"),
+    "Critério de parada": ("Stopping criterion", "Criterio de parada"),
+    "Iterações do GrabCut": ("GrabCut iterations", "Iteraciones de GrabCut"),
+    "x do retângulo": ("Rectangle x", "x del rectángulo"),
+    "y do retângulo": ("Rectangle y", "y del rectángulo"),
+    "largura do retângulo": ("Rectangle width", "ancho del rectángulo"),
+    "altura do retângulo": ("Rectangle height", "alto del rectángulo"),
+    "Suavização": ("Smoothing", "Suavizado"),
+    "Elasticidade": ("Elasticity", "Elasticidad"),
+    "Rigidez": ("Stiffness", "Rigidez"),
+    "Peso da borda": ("Edge weight", "Peso del borde"),
+    "Passo": ("Step", "Paso"),
+    "Centro inicial x": ("Initial center x", "Centro inicial x"),
+    "Centro inicial y": ("Initial center y", "Centro inicial y"),
+    "Raio inicial": ("Initial radius", "Radio inicial"),
+    "Passo temporal": ("Time step", "Paso temporal"),
+    "Peso da curvatura": ("Curvature weight", "Peso de la curvatura"),
+    "Peso interno": ("Internal weight", "Peso interno"),
+    "Peso externo": ("External weight", "Peso externo"),
+}
+
+
+def _traduzir(texto: str) -> tuple[str, str, str]:
+    ingles, espanhol = TRADUCOES_PT_EN_ES.get(texto, (texto, texto))
+    return texto, ingles, espanhol
+
+
+def _textos(nome: str, descricao: str) -> dict[str, Textos]:
+    _, nome_en, nome_es = _traduzir(nome)
+    _, descricao_en, descricao_es = _traduzir(descricao)
+    return {
+        "pt": Textos(nome=nome, descricao=descricao),
+        "en": Textos(nome=nome_en, descricao=descricao_en),
+        "es": Textos(nome=nome_es, descricao=descricao_es),
+    }
+
+
+def _textos_parametro(nome: str, ajuda: str, opcoes: dict[str, str] | None = None) -> dict[str, TextosParametro]:
+    _, nome_en, nome_es = _traduzir(nome)
+    _, ajuda_en, ajuda_es = _traduzir(ajuda)
+    return {
+        "pt": TextosParametro(nome=nome, ajuda=ajuda, opcoes=opcoes),
+        "en": TextosParametro(nome=nome_en, ajuda=ajuda_en, opcoes=opcoes),
+        "es": TextosParametro(nome=nome_es, ajuda=ajuda_es, opcoes=opcoes),
+    }
+
+
+def _parametro_enum(nome: str, ajuda: str, padrao: str, opcoes: list[str]) -> Parametro:
+    return Parametro(
+        tipo="enum",
+        padrao=padrao,
+        opcoes=opcoes,
+        textos=_textos_parametro(nome, ajuda, {str(valor): str(valor) for valor in opcoes}),
+    )
+
+
+def _parametro_int(nome: str, ajuda: str, padrao: int, minimo: int | None = None, maximo: int | None = None) -> Parametro:
+    return Parametro(
+        tipo="int",
+        padrao=padrao,
+        min=minimo,
+        max=maximo,
+        passo=1,
+        textos=_textos_parametro(nome, ajuda),
+    )
+
+
+def _parametro_float(
+    nome: str,
+    ajuda: str,
+    padrao: float,
+    minimo: float | None = None,
+    maximo: float | None = None,
+    passo: float | None = None,
+) -> Parametro:
+    return Parametro(
+        tipo="float",
+        padrao=padrao,
+        min=minimo,
+        max=maximo,
+        passo=passo,
+        textos=_textos_parametro(nome, ajuda),
+    )
+
+
+def _data_url_png(image_bytes: bytes) -> str:
+    encoded = base64.b64encode(image_bytes).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+def _sanitize_number(value: Any) -> bool | int | float | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    return None
+
+
+def _measure_map(payload: Any) -> dict[str, bool | int | float | None]:
+    if isinstance(payload, dict):
+        measures: dict[str, bool | int | float | None] = {}
+        for key, value in payload.items():
+            if isinstance(value, (dict, list, tuple)):
+                continue
+            sanitized = _sanitize_number(value)
+            if sanitized is not None or isinstance(value, (bool, int, float)):
+                measures[key] = sanitized
+        return measures
+    return {}
+
+
+def _histogram_outputs(payload: dict[str, Any]) -> Saidas:
+    series = payload.get("channels")
+    if isinstance(series, dict):
+        matrices = [series[key] for key in sorted(series)]
+    elif "counts" in payload and isinstance(payload["counts"], list):
+        counts = payload["counts"]
+        if counts and isinstance(counts[0], list):
+            width = len(counts)
+            height = len(counts[0])
+            matrix = np.array(counts, dtype=np.float32)
+            maximum = float(matrix.max()) if matrix.size else 0.0
+            normalized = np.zeros_like(matrix, dtype=np.uint8)
+            if maximum > 0:
+                normalized = np.uint8(np.clip(matrix * (255.0 / maximum), 0, 255))
+            heatmap = cv2.resize(normalized, (height * 4, width * 4), interpolation=cv2.INTER_NEAREST)
+            colored = cv2.applyColorMap(heatmap, cv2.COLORMAP_TURBO)
+            _, encoded = cv2.imencode(".png", colored)
+            return Saidas(
+                Visualizacao=_data_url_png(encoded.tobytes()),
+                Medidas={
+                    "bins_h": width,
+                    "bins_s": height,
+                    "contagem_total": float(matrix.sum()),
+                    "contagem_maxima": maximum,
+                },
+            )
+        matrices = [counts]
+    else:
+        matrices = []
+
+    width, height = 480, 240
+    graph = np.full((height, width, 3), 255, dtype=np.uint8)
+    colors = [(0, 0, 0), (0, 0, 255), (0, 128, 0), (255, 0, 0)]
+    for series_index, values in enumerate(matrices):
+        if not values:
+            continue
+        values_array = np.array(values, dtype=np.float32)
+        maximum = float(values_array.max())
+        if maximum <= 0:
+            continue
+        points = []
+        divisor = max(1, len(values_array) - 1)
+        for index, value in enumerate(values_array):
+            x = 1 + int(index * (width - 2) / divisor)
+            y = height - 1 - int(float(value) * (height - 2) / maximum)
+            points.append((x, y))
+        cv2.polylines(graph, [np.array(points, dtype=np.int32)], False, colors[series_index % len(colors)], 2)
+    _, encoded = cv2.imencode(".png", graph)
+    all_values = np.concatenate([np.array(values, dtype=np.float32) for values in matrices]) if matrices else np.array([])
+    return Saidas(
+        Visualizacao=_data_url_png(encoded.tobytes()),
+        Medidas={
+            "bins": len(matrices[0]) if matrices else 0,
+            "series": len(matrices),
+            "contagem_total": float(all_values.sum()),
+            "contagem_maxima": float(all_values.max()) if all_values.size else 0.0,
+        },
+    )
+
+
+def _kernel_window_outputs(payload: dict[str, Any]) -> Saidas:
+    imagem = payload.get("window_image_base64")
+    return Saidas(
+        Medidas=_measure_map(payload),
+        Visualizacao=f"data:image/png;base64,{imagem}" if isinstance(imagem, str) else None,
+    )
+
+
+def _contour_metric_map(payload: dict[str, Any]) -> dict[str, bool | int | float | None]:
+    metrics = payload.get("metrics")
+    if not isinstance(metrics, list):
+        return _measure_map(payload)
+    areas = [float(item["area"]) for item in metrics if isinstance(item, dict) and "area" in item]
+    perimeters = [
+        float(item["perimeter"])
+        for item in metrics
+        if isinstance(item, dict) and "perimeter" in item
+    ]
+    return {
+        "contornos": len(metrics),
+        "area_total": sum(areas),
+        "area_maxima": max(areas, default=0.0),
+        "perimetro_total": sum(perimeters),
+        "perimetro_maximo": max(perimeters, default=0.0),
+    }
+
+
+def _contours_from_payload(payload: dict[str, Any]) -> list[list[tuple[float, float]]]:
+    if "contours" in payload:
+        contours = payload["contours"]
+        return [[(float(x), float(y)) for x, y in contour["points"]] for contour in contours]
+    if "approximations" in payload:
+        approximations = payload["approximations"]
+        return [[(float(x), float(y)) for x, y in contour["points"]] for contour in approximations]
+    return []
+
+
+def _ensure_example_assets() -> None:
+    EXAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+
+    gradiente_path = EXAMPLES_DIR / "gradiente.png"
+    if not gradiente_path.exists():
+        height, width = 160, 160
+        x = np.linspace(0, 255, width, dtype=np.uint8)
+        y = np.linspace(0, 255, height, dtype=np.uint8)
+        xx, yy = np.meshgrid(x, y)
+        image = np.dstack((xx, yy, ((xx.astype(np.uint16) + yy.astype(np.uint16)) // 2).astype(np.uint8)))
+        ok, encoded = cv2.imencode(".png", image)
+        if ok:
+            gradiente_path.write_bytes(encoded.tobytes())
+
+    formas_path = EXAMPLES_DIR / "formas.png"
+    if not formas_path.exists():
+        image = np.zeros((160, 160, 3), dtype=np.uint8)
+        cv2.rectangle(image, (15, 15), (80, 80), (255, 255, 255), -1)
+        cv2.circle(image, (110, 110), 30, (200, 200, 200), -1)
+        ok, encoded = cv2.imencode(".png", image)
+        if ok:
+            formas_path.write_bytes(encoded.tobytes())
+
+
+ABAS: list[Aba] = [
+    Aba(id="fundamentos", ordem=1, icone="book-open", textos=_textos("Fundamentos", "Medições e inspeção.")),
+    Aba(id="canais", ordem=2, icone="layers", textos=_textos("Canais", "Conversão de espaço e extração.")),
+    Aba(id="filtros", ordem=3, icone="sliders-horizontal", textos=_textos("Filtros", "Suavização e realce.")),
+    Aba(id="bordas", ordem=4, icone="scan-line", textos=_textos("Bordas", "Detecção de bordas.")),
+    Aba(id="histograma", ordem=5, icone="chart-column", textos=_textos("Histograma", "Análise de distribuição.")),
+    Aba(id="morfologia", ordem=6, icone="shapes", textos=_textos("Morfologia", "Operações morfológicas.")),
+    Aba(id="transformacoes", ordem=7, icone="rotate-cw", textos=_textos("Transformações", "Transformações geométricas.")),
+    Aba(id="contornos", ordem=8, icone="spline", textos=_textos("Contornos", "Extração e métricas.")),
+    Aba(id="segmentacao", ordem=9, icone="scissors", textos=_textos("Segmentação", "Métodos de segmentação.")),
+]
+
+
+EXEMPLOS: list[Exemplo] = [
+    Exemplo(
+        id="sintetico-gradiente",
+        abas=[aba.id for aba in ABAS],
+        arquivos={"imagem": "examples/gradiente.png"},
+        licenca="CC0-1.0",
+        credito="Imagem sintética local",
+        textos={
+            "pt": TextosExemplo(licenca="CC0-1.0", credito="Imagem sintética local"),
+            "en": TextosExemplo(licenca="CC0-1.0", credito="Local synthetic image"),
+            "es": TextosExemplo(licenca="CC0-1.0", credito="Imagen sintética local"),
+        },
+    ),
+    Exemplo(
+        id="sintetico-formas",
+        abas=["contornos", "segmentacao", "morfologia"],
+        arquivos={"imagem": "examples/formas.png"},
+        licenca="CC0-1.0",
+        credito="Imagem sintética local",
+        textos={
+            "pt": TextosExemplo(licenca="CC0-1.0", credito="Imagem sintética local"),
+            "en": TextosExemplo(licenca="CC0-1.0", credito="Local synthetic image"),
+            "es": TextosExemplo(licenca="CC0-1.0", credito="Imagen sintética local"),
+        },
+    ),
+]
+EXEMPLOS_MAP = {item.id: item for item in EXEMPLOS}
+
+
+TECNICAS: dict[str, TecnicaDef] = {
+    "fundamentos-metadata": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="fundamentos-metadata",
+            aba="fundamentos",
+            familia="fundamentos",
+            textos=_textos("Metadados da imagem", "Retorna medidas básicas da entrada."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas],
+            exemplos=["sintetico-gradiente"],
+        ),
+        executar=lambda img, _: Saidas(Medidas={k: _sanitize_number(v) for k, v in image_metadata_from_bytes(img).items()}),
+    ),
+    "fundamentos-kernel-window": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="fundamentos-kernel-window",
+            aba="fundamentos",
+            familia="fundamentos",
+            textos=_textos("Janela do kernel", "Inspeciona janela local ou resumo total."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "kernel_size": _parametro_int("Tamanho do kernel", "3, 4 ou 5", 3, 3, 5),
+                "x": _parametro_int("X", "Coordenada x da janela", 0, 0, 200),
+                "y": _parametro_int("Y", "Coordenada y da janela", 0, 0, 200),
+                "mode": _parametro_enum("Modo", "kernel ou full", "kernel", ["kernel", "full"]),
+            },
+        ),
+        executar=lambda img, p: _kernel_window_outputs(
+            kernel_window_from_bytes(img, p["kernel_size"], p["x"], p["y"], p["mode"])
+        ),
+    ),
+    "canais-converter": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="canais-converter",
+            aba="canais",
+            familia="canais",
+            textos=_textos("Conversão de espaço de cor", "Converte a imagem para outro espaço de cor."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "target": _parametro_enum(
+                    "Destino",
+                    "Espaço de cor de saída",
+                    "gray",
+                    ["gray", "hsv", "hsl", "hsi", "ycbcr", "cmyk"],
+                )
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(convert_color_space_from_bytes(img, p["target"]))),
+    ),
+    "canais-extrair": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="canais-extrair",
+            aba="canais",
+            familia="canais",
+            textos=_textos("Extração de canal", "Extrai um canal específico."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "channel_id": _parametro_enum(
+                    "Canal",
+                    "Canal para extração",
+                    "r",
+                    ["r", "g", "b", "h", "s", "v", "l", "a", "b_lab", "y", "cb", "cr"],
+                )
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(extract_channel_from_bytes(img, p["channel_id"]))),
+    ),
+    "filtros-aplicar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="filtros-aplicar",
+            aba="filtros",
+            familia="filtros",
+            textos=_textos("Filtros", "Aplica filtros lineares e não lineares."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "filter_id": _parametro_enum(
+                    "Filtro",
+                    "Método de filtragem",
+                    "gaussian",
+                    [
+                        "mean",
+                        "weighted_mean",
+                        "gaussian",
+                        "laplacian",
+                        "sobel",
+                        "prewitt",
+                        "scharr",
+                        "roberts",
+                        "median",
+                        "max",
+                        "min",
+                        "midpoint",
+                        "bilateral",
+                        "unsharp",
+                        "high_pass",
+                        "low_pass",
+                        "dog",
+                        "log",
+                    ],
+                ),
+                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                "sigma": _parametro_float("Sigma", "Desvio padrão", 1.2, 0.0, 20.0, 0.1),
+                "sigma2": _parametro_float("Sigma 2", "Segundo sigma", 2.4, 0.0, 30.0, 0.1),
+                "amount": _parametro_float("Amount", "Ganho do unsharp", 1.0, 0.0, 10.0, 0.1),
+                "d": _parametro_int("d", "Janela do bilateral", 5, 1, 21),
+                "sigma_color": _parametro_float("Sigma color", "Dispersão de cor", 75.0, 0.0, 255.0, 1.0),
+                "sigma_space": _parametro_float("Sigma space", "Dispersão espacial", 75.0, 0.0, 255.0, 1.0),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_filter_from_bytes(image_bytes=img, **p))),
+    ),
+    "bordas-classicas": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="bordas-classicas",
+            aba="bordas",
+            familia="bordas",
+            textos=_textos("Bordas clássicas", "Roberts, Prewitt, Sobel, Scharr e Laplaciano."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "method": _parametro_enum("Método", "Operador de borda", "sobel", ["roberts", "prewitt", "sobel", "scharr", "laplacian"]),
+                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_classical_edges_from_bytes(img, **p))),
+    ),
+    "bordas-avancadas": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="bordas-avancadas",
+            aba="bordas",
+            familia="bordas",
+            textos=_textos("Bordas avançadas", "Canny, LoG, DoG e zero-crossing."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "method": _parametro_enum("Método", "Detector avançado", "canny", ["canny", "log", "dog", "zero_crossing"]),
+                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                "sigma": _parametro_float("Sigma", "Desvio padrão", 1.0, 0.0, 20.0, 0.1),
+                "sigma2": _parametro_float("Sigma 2", "Segundo sigma", 2.0, 0.0, 30.0, 0.1),
+                "threshold1": _parametro_float("Threshold 1", "Limiar inferior", 50.0, 0.0, 255.0, 1.0),
+                "threshold2": _parametro_float("Threshold 2", "Limiar superior", 150.0, 0.0, 255.0, 1.0),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_advanced_edges_from_bytes(img, **p))),
+    ),
+    "limiarizacao-aplicar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="limiarizacao-aplicar",
+            aba="segmentacao",
+            familia="limiarizacao",
+            textos=_textos("Limiarização", "Limiarização clássica e adaptativa."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "method": _parametro_enum(
+                    "Método",
+                    "Método de limiarização",
+                    "binary",
+                    [
+                        "simple",
+                        "binary",
+                        "binary_inverse",
+                        "trunc",
+                        "to_zero",
+                        "to_zero_inverse",
+                        "otsu",
+                        "triangle",
+                        "adaptive_mean",
+                        "adaptive_gaussian",
+                        "local",
+                    ],
+                ),
+                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                "max_value": _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
+                "block_size": _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
+                "c": _parametro_float("C", "Constante da adaptação", 2.0, -255.0, 255.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_threshold_from_bytes(img, **p))),
+    ),
+    "histograma-intensidade": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-intensidade",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma de intensidade", "Contagens no canal de cinza."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+        ),
+        executar=lambda img, p: _histogram_outputs(histogram_intensity_from_bytes(img, p["bins"])),
+    ),
+    "histograma-rgb": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-rgb",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma RGB", "Histograma por canal RGB."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+        ),
+        executar=lambda img, p: _histogram_outputs(histogram_rgb_from_bytes(img, p["bins"])),
+    ),
+    "histograma-canal": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-canal",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma por canal", "Histograma de um canal selecionado."),
+            no_pipeline=False,
+            ordem=30,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "channel_id": _parametro_enum("Canal", "Canal para análise", "r", ["r", "g", "b", "h", "s", "v", "l", "a", "b_lab", "y", "cb", "cr"]),
+                "bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512),
+            },
+        ),
+        executar=lambda img, p: _histogram_outputs(
+            histogram_channel_from_bytes(img, p["channel_id"], p["bins"])
+        ),
+    ),
+    "histograma-normalizado": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-normalizado",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma normalizado", "Histograma em probabilidade."),
+            no_pipeline=False,
+            ordem=40,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+        ),
+        executar=lambda img, p: _histogram_outputs(histogram_normalized_from_bytes(img, p["bins"])),
+    ),
+    "histograma-cumulativo": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-cumulativo",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma cumulativo", "Acumulado da intensidade."),
+            no_pipeline=False,
+            ordem=50,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+        ),
+        executar=lambda img, p: _histogram_outputs(histogram_cumulative_from_bytes(img, p["bins"])),
+    ),
+    "histograma-hsv": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-hsv",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma HSV", "Histograma por canal HSV."),
+            no_pipeline=False,
+            ordem=60,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+        ),
+        executar=lambda img, p: _histogram_outputs(histogram_hsv_from_bytes(img, p["bins"])),
+    ),
+    "histograma-2d": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-2d",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Histograma 2D", "Histograma conjunto HxS."),
+            no_pipeline=False,
+            ordem=70,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas, Tipo.Visualizacao],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "h_bins": _parametro_int("H bins", "Bins de matiz", 32, 2, 180),
+                "s_bins": _parametro_int("S bins", "Bins de saturação", 32, 2, 256),
+            },
+        ),
+        executar=lambda img, p: _histogram_outputs(
+            histogram_2d_from_bytes(img, p["h_bins"], p["s_bins"])
+        ),
+    ),
+    "histograma-transformar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="histograma-transformar",
+            aba="histograma",
+            familia="histograma",
+            textos=_textos("Transformação de histograma", "Equalização e transformações de contraste."),
+            no_pipeline=False,
+            ordem=80,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-gradiente"],
+            parametros={
+                "transform_id": _parametro_enum("Transformação", "Tipo de transformação", "equalization", ["equalization", "clahe", "histogram_stretching", "contrast_stretching", "gamma", "log", "power_law"]),
+                "gamma": _parametro_float("Gamma", "Gamma", 1.0, 0.01, 10.0, 0.01),
+                "power": _parametro_float("Power", "Expoente", 1.0, 0.01, 10.0, 0.01),
+                "gain": _parametro_float("Gain", "Ganho", 1.0, 0.01, 10.0, 0.01),
+                "clip_limit": _parametro_float("Clip limit", "CLAHE clip", 2.0, 0.01, 20.0, 0.1),
+                "tile_grid_size": _parametro_int("Tile", "Grade CLAHE", 8, 2, 64),
+                "lower_percentile": _parametro_float("Percentil inferior", "Percentil baixo", 2.0, 0.0, 100.0, 0.1),
+                "upper_percentile": _parametro_float("Percentil superior", "Percentil alto", 98.0, 0.0, 100.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_histogram_transform_from_bytes(image_bytes=img, **p))),
+    ),
+    "morfologia-aplicar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="morfologia-aplicar",
+            aba="morfologia",
+            familia="morfologia",
+            textos=_textos("Morfologia", "Operações morfológicas clássicas."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "operation": _parametro_enum("Operação", "Operação morfológica", "erosion", ["erosion", "dilation", "opening", "closing", "morphological_gradient", "top_hat", "black_hat"]),
+                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                "kernel_shape": _parametro_enum("Shape", "Forma do kernel", "rect", ["rect", "ellipse", "cross"]),
+                "iterations": _parametro_int("Iterações", "Número de iterações", 1, 1, 20),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_morphology_from_bytes(img, **p))),
+    ),
+    "transformacao-geometrica": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="transformacao-geometrica",
+            aba="transformacoes",
+            familia="transformacoes",
+            textos=_textos("Transformação geométrica", "Translação, rotação, escala e afins."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "transform_id": _parametro_enum("Transformação", "Tipo de transformação", "rotate", ["translate", "rotate", "scale", "reflect", "shear", "affine", "perspective"]),
+                "interpolation": _parametro_enum("Interpolação", "Tipo de interpolação", "bilinear", ["nearest", "bilinear", "bicubic", "lanczos"]),
+                "tx": _parametro_float("tx", "Deslocamento x", 0.0, -500.0, 500.0, 1.0),
+                "ty": _parametro_float("ty", "Deslocamento y", 0.0, -500.0, 500.0, 1.0),
+                "angle": _parametro_float("Ângulo", "Rotação em graus", 0.0, -360.0, 360.0, 1.0),
+                "scale_x": _parametro_float("Scale x", "Escala em x", 1.0, 0.01, 5.0, 0.01),
+                "scale_y": _parametro_float("Scale y", "Escala em y", 1.0, 0.01, 5.0, 0.01),
+                "reflect_axis": _parametro_enum("Eixo", "Eixo de reflexão", "x", ["x", "y", "both"]),
+                "shear_x": _parametro_float("Shear x", "Cisalhamento x", 0.0, -2.0, 2.0, 0.01),
+                "shear_y": _parametro_float("Shear y", "Cisalhamento y", 0.0, -2.0, 2.0, 0.01),
+                "affine_a00": _parametro_float("a00", "Matriz afim", 1.0),
+                "affine_a01": _parametro_float("a01", "Matriz afim", 0.0),
+                "affine_a02": _parametro_float("a02", "Matriz afim", 0.0),
+                "affine_a10": _parametro_float("a10", "Matriz afim", 0.0),
+                "affine_a11": _parametro_float("a11", "Matriz afim", 1.0),
+                "affine_a12": _parametro_float("a12", "Matriz afim", 0.0),
+                "perspective_p00": _parametro_float("p00", "Matriz perspectiva", 1.0),
+                "perspective_p01": _parametro_float("p01", "Matriz perspectiva", 0.0),
+                "perspective_p02": _parametro_float("p02", "Matriz perspectiva", 0.0),
+                "perspective_p10": _parametro_float("p10", "Matriz perspectiva", 0.0),
+                "perspective_p11": _parametro_float("p11", "Matriz perspectiva", 1.0),
+                "perspective_p12": _parametro_float("p12", "Matriz perspectiva", 0.0),
+                "perspective_p20": _parametro_float("p20", "Matriz perspectiva", 0.0),
+                "perspective_p21": _parametro_float("p21", "Matriz perspectiva", 0.0),
+                "perspective_p22": _parametro_float("p22", "Matriz perspectiva", 1.0),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_geometric_transform_from_bytes(image_bytes=img, **p))),
+    ),
+    "contornos-detectar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="contornos-detectar",
+            aba="contornos",
+            familia="contornos",
+            textos=_textos("Detecção de contornos", "Encontra contornos e hierarquia."),
+            no_pipeline=False,
+            ordem=10,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Contornos, Tipo.Medidas],
+            exemplos=["sintetico-formas"],
+            parametros={"mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"])},
+        ),
+        executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(detect_contours_from_bytes(img, p["mode"])),
+    ),
+    "contornos-aproximar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="contornos-aproximar",
+            aba="contornos",
+            familia="contornos",
+            textos=_textos("Aproximação de contornos", "Aproxima contornos por polígonos."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Contornos, Tipo.Medidas],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"]),
+                "epsilon_ratio": _parametro_float("Epsilon", "Razão da aproximação", 0.02, 0.0001, 1.0, 0.001),
+            },
+        ),
+        executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(approximate_contours_from_bytes(img, p["mode"], p["epsilon_ratio"])),
+    ),
+    "contornos-metricas": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="contornos-metricas",
+            aba="contornos",
+            familia="contornos",
+            textos=_textos("Métricas de contornos", "Área, perímetro e métricas geométricas."),
+            no_pipeline=False,
+            ordem=30,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Medidas],
+            exemplos=["sintetico-formas"],
+            parametros={"mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"])},
+        ),
+        executar=lambda img, p: Saidas(
+            Medidas=_contour_metric_map(contour_metrics_from_bytes(img, p["mode"]))
+        ),
+    ),
+    "segmentacao-limiar": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-limiar",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("Segmentação por limiar", "Segmentação por limiar global e adaptativo."),
+            no_pipeline=False,
+            ordem=20,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "method": _parametro_enum("Método", "Método de segmentação", "binary", ["simple", "binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian", "local"]),
+                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                "max_value": _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
+                "block_size": _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
+                "c": _parametro_float("C", "Constante", 2.0, -255.0, 255.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_threshold_segmentation_from_bytes(img, **p))),
+    ),
+    "segmentacao-watershed": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-watershed",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("Watershed", "Segmentação por watershed."),
+            no_pipeline=False,
+            ordem=30,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "marker_count": _parametro_int("Marcadores", "Quantidade de marcadores", 3, 2, 10),
+                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 5, 3, 31),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_watershed_segmentation_from_bytes(img, **p))),
+    ),
+    "segmentacao-kmeans": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-kmeans",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("K-means", "Segmentação por agrupamento."),
+            no_pipeline=False,
+            ordem=40,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Imagem],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "n_clusters": _parametro_int("Clusters", "Quantidade de clusters", 3, 2, 8),
+                "max_iter": _parametro_int("Max iter", "Iterações máximas", 10, 1, 100),
+                "attempts": _parametro_int("Attempts", "Tentativas", 5, 1, 20),
+                "epsilon": _parametro_float("Epsilon", "Critério de parada", 1.0, 0.1, 10.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_kmeans_segmentation_from_bytes(img, **p))),
+    ),
+    "segmentacao-grabcut": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-grabcut",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("GrabCut", "Segmentação iterativa com retângulo opcional."),
+            no_pipeline=False,
+            ordem=50,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Mascara],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "iterations": _parametro_int("Iterações", "Iterações do GrabCut", 5, 1, 20),
+                "rect_x": _parametro_int("Rect x", "x do retângulo", 0, 0, 200),
+                "rect_y": _parametro_int("Rect y", "y do retângulo", 0, 0, 200),
+                "rect_w": _parametro_int("Rect w", "largura do retângulo", 0, 0, 200),
+                "rect_h": _parametro_int("Rect h", "altura do retângulo", 0, 0, 200),
+            },
+        ),
+        executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_grabcut_segmentation_from_bytes(img, p["iterations"], _rect_or_none(p)))),
+    ),
+    "segmentacao-snakes": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-snakes",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("Snakes", "Contorno ativo clássico."),
+            no_pipeline=False,
+            ordem=60,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Mascara],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "iterations": _parametro_int("Iterações", "Número de iterações", 120, 10, 500),
+                "points_count": _parametro_int("Pontos", "Pontos do contorno", 120, 20, 300),
+                "smooth_sigma": _parametro_float("Sigma", "Suavização", 1.2, 0.0, 10.0, 0.1),
+                "alpha": _parametro_float("Alpha", "Elasticidade", 0.1, 0.0, 2.0, 0.01),
+                "beta": _parametro_float("Beta", "Rigidez", 0.2, 0.0, 2.0, 0.01),
+                "edge_weight": _parametro_float("Edge weight", "Peso da borda", 1.5, 0.0, 10.0, 0.01),
+                "step": _parametro_float("Step", "Passo", 0.25, 0.01, 1.0, 0.01),
+                "init_cx": _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
+                "init_cy": _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
+                "init_radius": _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_snakes_segmentation_from_bytes(image_bytes=img, **_snakes_params(p)))),
+    ),
+    "segmentacao-level-set": TecnicaDef(
+        manifesto=ManifestoPublico(
+            id="segmentacao-level-set",
+            aba="segmentacao",
+            familia="segmentacao",
+            textos=_textos("Level set", "Segmentação por level set."),
+            no_pipeline=False,
+            ordem=70,
+            entradas={"imagem": Tipo.Imagem},
+            saidas=[Tipo.Mascara],
+            exemplos=["sintetico-formas"],
+            parametros={
+                "iterations": _parametro_int("Iterações", "Número de iterações", 180, 10, 600),
+                "smooth_sigma": _parametro_float("Sigma", "Suavização", 1.0, 0.0, 10.0, 0.1),
+                "time_step": _parametro_float("Time step", "Passo temporal", 0.2, 0.01, 1.0, 0.01),
+                "curvature_weight": _parametro_float("Curvature", "Peso da curvatura", 0.25, 0.0, 2.0, 0.01),
+                "lambda_in": _parametro_float("Lambda in", "Peso interno", 1.0, 0.0, 5.0, 0.01),
+                "lambda_out": _parametro_float("Lambda out", "Peso externo", 1.0, 0.0, 5.0, 0.01),
+                "init_cx": _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
+                "init_cy": _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
+                "init_radius": _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+            },
+        ),
+        executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_level_set_segmentation_from_bytes(image_bytes=img, **_level_set_params(p)))),
+    ),
+}
+
+
+def _rect_or_none(parametros: dict[str, Any]) -> tuple[int, int, int, int] | None:
+    keys = ["rect_x", "rect_y", "rect_w", "rect_h"]
+    values = [parametros.get(key) for key in keys]
+    if all(value in (None, 0) for value in values):
+        return None
+    if any(value is None for value in values):
+        raise FacadeAPIError(
+            status_code=422,
+            codigo=CodigoErro.PARAMETRO_INVALIDO,
+            detalhes={"parametro": "rect", "mensagem": "rect_x, rect_y, rect_w e rect_h devem ser enviados juntos"},
+        )
+    return int(values[0]), int(values[1]), int(values[2]), int(values[3])
+
+
+def _snakes_params(parametros: dict[str, Any]) -> dict[str, Any]:
+    values = [parametros.get("init_cx"), parametros.get("init_cy"), parametros.get("init_radius")]
+    init_circle: tuple[float, float, float] | None = None
+    if not all(value in (None, 0, 0.0) for value in values):
+        if any(value is None for value in values):
+            raise FacadeAPIError(
+                status_code=422,
+                codigo=CodigoErro.PARAMETRO_INVALIDO,
+                detalhes={"parametro": "init_circle", "mensagem": "init_cx, init_cy e init_radius devem ser enviados juntos"},
+            )
+        init_circle = (float(values[0]), float(values[1]), float(values[2]))
+
+    return {
+        "iterations": parametros["iterations"],
+        "points_count": parametros["points_count"],
+        "smooth_sigma": parametros["smooth_sigma"],
+        "alpha": parametros["alpha"],
+        "beta": parametros["beta"],
+        "edge_weight": parametros["edge_weight"],
+        "step": parametros["step"],
+        "init_circle": init_circle,
+    }
+
+
+def _level_set_params(parametros: dict[str, Any]) -> dict[str, Any]:
+    values = [parametros.get("init_cx"), parametros.get("init_cy"), parametros.get("init_radius")]
+    init_circle: tuple[float, float, float] | None = None
+    if not all(value in (None, 0, 0.0) for value in values):
+        if any(value is None for value in values):
+            raise FacadeAPIError(
+                status_code=422,
+                codigo=CodigoErro.PARAMETRO_INVALIDO,
+                detalhes={"parametro": "init_circle", "mensagem": "init_cx, init_cy e init_radius devem ser enviados juntos"},
+            )
+        init_circle = (float(values[0]), float(values[1]), float(values[2]))
+
+    return {
+        "iterations": parametros["iterations"],
+        "smooth_sigma": parametros["smooth_sigma"],
+        "time_step": parametros["time_step"],
+        "curvature_weight": parametros["curvature_weight"],
+        "lambda_in": parametros["lambda_in"],
+        "lambda_out": parametros["lambda_out"],
+        "init_circle": init_circle,
+    }
+
+
+def _erro(status_code: int, codigo: CodigoErro, detalhes: dict[str, Any]) -> NoReturn:
+    raise FacadeAPIError(status_code=status_code, codigo=codigo, detalhes=detalhes)
+
+
+def _coerce_param(name: str, definition: Parametro, value: Any) -> int | float | str | bool | None:
+    if value is None:
+        return None
+
+    if definition.tipo == "enum":
+        if value not in (definition.opcoes or []):
+            _erro(
+                422,
+                CodigoErro.PARAMETRO_INVALIDO,
+                {
+                    "parametro": name,
+                    "valor": value,
+                    "motivo": "opcao_invalida",
+                    "opcoes": definition.opcoes,
+                },
+            )
+        return str(value)
+
+    if definition.tipo == "int":
+        if isinstance(value, bool) or (
+            isinstance(value, float) and not value.is_integer()
+        ):
+            _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": name, "valor": value})
+        try:
+            coerced = int(value)
+        except (TypeError, ValueError):
+            _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": name, "valor": value})
+        if (definition.min is not None and coerced < definition.min) or (
+            definition.max is not None and coerced > definition.max
+        ):
+            _erro(
+                422,
+                CodigoErro.PARAMETRO_INVALIDO,
+                {
+                    "parametro": name,
+                    "valor": value,
+                    "motivo": "fora_da_faixa",
+                    "min": definition.min,
+                    "max": definition.max,
+                },
+            )
+        return coerced
+
+    if definition.tipo == "float":
+        try:
+            coerced = float(value)
+        except (TypeError, ValueError):
+            _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": name, "valor": value})
+        if (definition.min is not None and coerced < definition.min) or (
+            definition.max is not None and coerced > definition.max
+        ):
+            _erro(
+                422,
+                CodigoErro.PARAMETRO_INVALIDO,
+                {
+                    "parametro": name,
+                    "valor": value,
+                    "motivo": "fora_da_faixa",
+                    "min": definition.min,
+                    "max": definition.max,
+                },
+            )
+        return coerced
+
+    if definition.tipo == "bool":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            normalized = value.lower().strip()
+            if normalized in {"true", "1"}:
+                return True
+            if normalized in {"false", "0"}:
+                return False
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": name, "valor": value})
+
+    return value
+
+
+def _merge_parametros(tecnica: TecnicaDef, parametros_json: dict[str, Any]) -> dict[str, Any]:
+    unknown = sorted(set(parametros_json.keys()) - set(tecnica.manifesto.parametros.keys()))
+    if unknown:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": unknown[0], "mensagem": "parâmetro desconhecido"})
+
+    resolved: dict[str, Any] = {}
+    for name, definition in tecnica.manifesto.parametros.items():
+        provided = parametros_json.get(name, definition.padrao)
+        resolved[name] = _coerce_param(name, definition, provided)
+    return resolved
+
+
+def _asset_path_from_url(asset_url: str) -> Path:
+    relative = asset_url.removeprefix("/api/v1/assets/")
+    path = (ASSETS_DIR / relative).resolve()
+    assets_root = ASSETS_DIR.resolve()
+    if assets_root not in path.parents and path != assets_root:
+        _erro(404, CodigoErro.ENTRADA_FALTANDO, {"asset": relative})
+    if not path.exists() or not path.is_file():
+        _erro(404, CodigoErro.ENTRADA_FALTANDO, {"asset": relative})
+    return path
+
+
+def _read_example_bytes(exemplo_id: str) -> bytes:
+    exemplo = EXEMPLOS_MAP.get(exemplo_id)
+    if exemplo is None:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": "exemplo", "valor": exemplo_id})
+    asset_url = exemplo.arquivos.get("imagem")
+    if not asset_url:
+        _erro(422, CodigoErro.ENTRADA_FALTANDO, {"entrada": "imagem"})
+    return _asset_path_from_url(asset_url).read_bytes()
+
+
+async def _extract_image_bytes(
+    tecnica: TecnicaDef,
+    imagem: UploadFile | None,
+    file: UploadFile | None,
+    exemplo: str | None,
+) -> tuple[bytes, str]:
+    upload = imagem or file
+
+    if upload is not None:
+        if upload.content_type not in ALLOWED_CONTENT_TYPES:
+            raise UnsupportedContentTypeError()
+        image_bytes = await upload.read()
+        if not image_bytes:
+            raise EmptyFileError()
+        if len(image_bytes) > 5 * 1024 * 1024:
+            _erro(
+                413,
+                CodigoErro.ARQUIVO_GRANDE_DEMAIS,
+                {"maximo_bytes": 5 * 1024 * 1024},
+            )
+        return image_bytes, "imagem"
+
+    if isinstance(exemplo, str) and exemplo.strip():
+        return _read_example_bytes(exemplo.strip()), "imagem"
+
+    _erro(422, CodigoErro.ENTRADA_FALTANDO, {"entrada": "imagem"})
+
+
+def _parse_parametros(raw: str | None) -> dict[str, Any]:
+    if raw is None or raw.strip() == "":
+        return {}
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": "parametros", "erro": str(exc)})
+    if not isinstance(payload, dict):
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": "parametros", "erro": "JSON deve ser objeto"})
+    return payload
+
+
+def _build_input_info(image_bytes: bytes) -> InfoEntrada:
+    image = decode_image(image_bytes)
+    height, width = image.shape[:2]
+    return InfoEntrada(original=(width, height), usada=(width, height), redimensionada=False)
+
+
+_ensure_example_assets()
+
+
+@router.get("/abas", response_model=list[Aba])
+def listar_abas() -> list[Aba]:
+    return sorted(ABAS, key=lambda aba: aba.ordem)
+
+
+@router.get("/techniques", response_model=dict[str, list[ManifestoPublico]])
+def listar_tecnicas() -> dict[str, list[ManifestoPublico]]:
+    grouped: dict[str, list[ManifestoPublico]] = {aba.id: [] for aba in ABAS}
+    for definition in TECNICAS.values():
+        grouped.setdefault(definition.manifesto.aba, []).append(definition.manifesto)
+    for key in grouped:
+        grouped[key] = sorted(grouped[key], key=lambda item: item.ordem)
+    return grouped
+
+
+@router.get("/examples", response_model=list[Exemplo], responses={422: {"model": Erro}})
+def listar_exemplos(aba: str | None = None) -> list[Exemplo]:
+    if aba is None:
+        return EXEMPLOS
+
+    aba_ids = {item.id for item in ABAS}
+    if aba not in aba_ids:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": "aba", "valor": aba})
+    return [item for item in EXEMPLOS if aba in item.abas]
+
+
+@router.get("/assets/{caminho:path}")
+def obter_asset(caminho: str):
+    target = (ASSETS_DIR / caminho).resolve()
+    root = ASSETS_DIR.resolve()
+    if root not in target.parents and target != root:
+        _erro(404, CodigoErro.ENTRADA_FALTANDO, {"asset": caminho})
+    if not target.exists() or not target.is_file():
+        _erro(404, CodigoErro.ENTRADA_FALTANDO, {"asset": caminho})
+    return FileResponse(target)
+
+
+@router.post(
+    "/techniques/{id}/run",
+    response_model=RespostaExecucao,
+    response_model_exclude_none=True,
+    responses={
+        404: {"model": Erro},
+        413: {"model": Erro},
+        415: {"model": Erro},
+        422: {"model": Erro},
+        500: {"model": Erro},
+    },
+)
+async def executar_tecnica(
+    id: str,
+    imagem: UploadFile | None = File(default=None),
+    file: UploadFile | None = File(default=None),
+    exemplo: str | None = Form(default=None),
+    detalhar: str = Form(default="false"),
+    parametros: str | None = Form(default=None),
+):
+    tecnica = TECNICAS.get(id)
+    if tecnica is None:
+        _erro(404, CodigoErro.TECNICA_NAO_ENCONTRADA, {"tecnica": id})
+
+    if detalhar not in {"true", "false"}:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"parametro": "detalhar", "valor": detalhar})
+
+    start = time.perf_counter()
+    try:
+        image_bytes, entry_name = await _extract_image_bytes(tecnica, imagem, file, exemplo)
+        parametros_json = _parse_parametros(parametros)
+        parametros_resolvidos = _merge_parametros(tecnica, parametros_json)
+        saidas = tecnica.executar(image_bytes, parametros_resolvidos)
+        tempo_ms = int((time.perf_counter() - start) * 1000)
+        return RespostaExecucao(
+            tecnica=id,
+            entradas={entry_name: _build_input_info(image_bytes)},
+            saidas=saidas,
+            codigo="OK",
+            tempo_ms=tempo_ms,
+            avisos=[],
+            etapas_internas=[] if detalhar == "true" else [],
+        )
+    except FacadeAPIError:
+        raise
+    except UnsupportedContentTypeError as exc:
+        _erro(415, CodigoErro.TIPO_NAO_SUPORTADO, {"mensagem": str(exc)})
+    except EmptyFileError as exc:
+        _erro(422, CodigoErro.ENTRADA_FALTANDO, {"mensagem": str(exc), "entrada": "imagem"})
+    except InvalidImageSizeError as exc:
+        image = decode_image(image_bytes)
+        height, width = image.shape[:2]
+        if height < 50 or width < 50:
+            _erro(
+                422,
+                CodigoErro.IMAGEM_PEQUENA_DEMAIS,
+                {"mensagem": str(exc), "minimo": 50},
+            )
+        _erro(
+            422,
+            CodigoErro.PIXELS_DEMAIS,
+            {"mensagem": str(exc), "max_px": 200, "largura": width, "altura": height},
+        )
+    except InvalidImageError as exc:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"mensagem": str(exc), "entrada": "imagem"})
+    except ValueError as exc:
+        _erro(422, CodigoErro.PARAMETRO_INVALIDO, {"mensagem": str(exc)})
+    except Exception as exc:
+        _erro(500, CodigoErro.ERRO_INTERNO, {"mensagem": str(exc)})

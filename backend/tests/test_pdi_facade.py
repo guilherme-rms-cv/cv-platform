@@ -1,0 +1,137 @@
+import cv2
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.pdi_facade import TECNICAS
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def _build_test_png(width: int = 80, height: int = 80) -> bytes:
+    image = np.zeros((height, width, 3), dtype=np.uint8)
+    image[:, :] = [0, 120, 255]
+    ok, encoded = cv2.imencode('.png', image)
+    assert ok
+    return encoded.tobytes()
+
+
+def test_facade_catalog_endpoints_return_expected_shapes():
+    abas = client.get('/api/v1/abas')
+    assert abas.status_code == 200
+    assert isinstance(abas.json(), list)
+    assert any(item['id'] == 'filtros' for item in abas.json())
+
+    techniques = client.get('/api/v1/techniques')
+    assert techniques.status_code == 200
+    payload = techniques.json()
+    assert 'filtros' in payload
+    assert any(item['id'] == 'filtros-aplicar' for item in payload['filtros'])
+
+
+def test_facade_cors_allows_vite_origin():
+    response = client.options(
+        '/api/v1/abas',
+        headers={
+            'Origin': 'http://localhost:5173',
+            'Access-Control-Request-Method': 'GET',
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers['access-control-allow-origin'] == 'http://localhost:5173'
+
+
+def test_facade_examples_and_assets_are_served():
+    examples = client.get('/api/v1/examples')
+    assert examples.status_code == 200
+    example = examples.json()[0]
+    assert 'imagem' in example['arquivos']
+
+    caminho = example['arquivos']['imagem']
+    assert not caminho.startswith('/')
+    asset = client.get(f'/api/v1/assets/{caminho}')
+    assert asset.status_code == 200
+    assert asset.headers['content-type'].startswith('image/png')
+
+
+def test_facade_run_accepts_imagem_field_and_returns_data_url():
+    payload = _build_test_png()
+    response = client.post(
+        '/api/v1/techniques/canais-converter/run',
+        data={'parametros': '{"target":"gray"}', 'detalhar': 'false'},
+        files={'imagem': ('sample.png', payload, 'image/png')},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body['tecnica'] == 'canais-converter'
+    assert body['saidas']['Imagem'].startswith('data:image/png;base64,')
+    assert 'Visualizacao' not in body['saidas']
+    assert body['codigo'] == 'OK'
+
+
+def test_facade_histogram_returns_visualization_only_for_declared_outputs():
+    response = client.post(
+        '/api/v1/techniques/histograma-intensidade/run',
+        data={'parametros': '{"bins":32}'},
+        files={'imagem': ('sample.png', _build_test_png(), 'image/png')},
+    )
+
+    assert response.status_code == 200
+    saidas = response.json()['saidas']
+    assert saidas['Visualizacao'].startswith('data:image/png;base64,')
+    assert saidas['Medidas']['bins'] == 32
+
+
+def test_facade_segmentation_returns_mask_output():
+    response = client.post(
+        '/api/v1/techniques/segmentacao-grabcut/run',
+        files={'imagem': ('sample.png', _build_test_png(), 'image/png')},
+    )
+
+    assert response.status_code == 200
+    saidas = response.json()['saidas']
+    assert saidas['Mascara'].startswith('data:image/png;base64,')
+    assert 'Imagem' not in saidas
+
+
+def test_facade_run_accepts_legacy_file_field():
+    payload = _build_test_png()
+    response = client.post(
+        '/api/v1/techniques/filtros-aplicar/run',
+        data={'parametros': '{"filter_id":"gaussian"}'},
+        files={'file': ('sample.png', payload, 'image/png')},
+    )
+
+    assert response.status_code == 200
+    assert response.json()['saidas']['Imagem'].startswith('data:image/png;base64,')
+
+
+def test_facade_run_returns_standard_error_shape():
+    missing = client.post('/api/v1/techniques/nao-existe/run')
+    assert missing.status_code == 404
+    assert missing.json()['codigo'] == 'TECNICA_NAO_ENCONTRADA'
+
+    invalid_params = client.post(
+        '/api/v1/techniques/canais-converter/run',
+        data={'parametros': '{invalid json}'},
+        files={'imagem': ('sample.png', _build_test_png(), 'image/png')},
+    )
+    assert invalid_params.status_code == 422
+    assert invalid_params.json()['codigo'] == 'PARAMETRO_INVALIDO'
+
+
+@pytest.mark.parametrize('tecnica_id', sorted(TECNICAS))
+def test_every_manifest_executes_with_its_defaults(tecnica_id: str):
+    response = client.post(
+        f'/api/v1/techniques/{tecnica_id}/run',
+        files={'imagem': ('sample.png', _build_test_png(), 'image/png')},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body['tecnica'] == tecnica_id
+    assert body['saidas']

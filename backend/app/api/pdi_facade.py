@@ -73,7 +73,14 @@ router = APIRouter(tags=["PDI Facade"])
 BASE_DIR = Path(__file__).resolve().parents[2]
 ASSETS_DIR = BASE_DIR / "app" / "static" / "assets"
 EXAMPLES_DIR = ASSETS_DIR / "examples"
-ALLOWED_CONTENT_TYPES = {"image/png", "image/jpeg", "image/jpg"}
+ALLOWED_CONTENT_TYPES = {
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+}
 
 
 @dataclass(slots=True)

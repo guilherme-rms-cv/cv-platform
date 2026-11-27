@@ -1,10 +1,13 @@
 import cv2
 import numpy as np
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api.pdi_facade import TECNICAS
-from app.main import app
+from app.main import app, origens_cors
 
 
 client = TestClient(app)
@@ -42,6 +45,25 @@ def test_facade_cors_allows_vite_origin():
 
     assert response.status_code == 200
     assert response.headers['access-control-allow-origin'] == 'http://localhost:5173'
+
+
+def test_cors_origins_can_be_configured_by_environment(monkeypatch):
+    monkeypatch.setenv(
+        'PDI_CORS_ORIGENS',
+        'https://pdi.example.com, https://app.example.com',
+    )
+
+    assert origens_cors() == [
+        'https://pdi.example.com',
+        'https://app.example.com',
+    ]
+
+
+def test_versioned_openapi_matches_running_app():
+    openapi_path = Path(__file__).parents[1] / 'openapi.json'
+    versioned = json.loads(openapi_path.read_text(encoding='utf-8'))
+
+    assert versioned == app.openapi()
 
 
 def test_facade_examples_and_assets_are_served():
@@ -104,6 +126,17 @@ def test_facade_run_accepts_legacy_file_field():
         '/api/v1/techniques/filtros-aplicar/run',
         data={'parametros': '{"filter_id":"gaussian"}'},
         files={'file': ('sample.png', payload, 'image/png')},
+    )
+
+    assert response.status_code == 200
+    assert response.json()['saidas']['Imagem'].startswith('data:image/png;base64,')
+
+
+def test_facade_run_accepts_webp_content_type():
+    response = client.post(
+        '/api/v1/techniques/filtros-aplicar/run',
+        data={'parametros': '{"filter_id":"gaussian"}'},
+        files={'imagem': ('sample.webp', _build_test_png(), 'image/webp')},
     )
 
     assert response.status_code == 200

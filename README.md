@@ -31,9 +31,16 @@ Com Docker Compose (publica `8001:8000`):
 docker compose up --build
 ```
 
-O CORS aceita o frontend Vite em `http://localhost:5173` e
-`http://127.0.0.1:5173`. Em desenvolvimento, recomenda-se manter o proxy `/api/pdi` para evitar
-diferenças entre acesso direto e publicação.
+O CORS aceita por padrão o frontend Vite em `http://localhost:5173` e
+`http://127.0.0.1:5173`. Para acesso direto em outro ambiente, configure
+`PDI_CORS_ORIGENS` com origens separadas por vírgula:
+
+```bash
+PDI_CORS_ORIGENS=https://pdi.example.com,https://app.example.com
+```
+
+Em desenvolvimento, recomenda-se manter o proxy `/api/pdi` para evitar diferenças entre acesso
+direto e publicação.
 
 Open:
 
@@ -45,6 +52,7 @@ Para atualizar o contrato versionado depois de alterar a API:
 ```bash
 cd backend
 python gerar_openapi.py
+python gerar_openapi.py --check
 ```
 
 Compatibilidade:

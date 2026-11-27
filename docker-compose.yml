@@ -6,4 +6,6 @@ services:
     container_name: cv-platform-pdi
     ports:
       - "8001:8000"
+    environment:
+      PDI_CORS_ORIGENS: "${PDI_CORS_ORIGENS:-http://localhost:5173,http://127.0.0.1:5173}"
     restart: unless-stopped

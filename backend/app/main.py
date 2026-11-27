@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,16 +21,33 @@ app = FastAPI(
     version="0.1.0",
 )
 
+ORIGENS_CORS_PADRAO = [
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+]
+
+
+def origens_cors() -> list[str]:
+    configuradas = os.getenv("PDI_CORS_ORIGENS")
+    if configuradas is None:
+        return ORIGENS_CORS_PADRAO
+
+    return list(
+        dict.fromkeys(
+            origem.strip()
+            for origem in configuradas.split(",")
+            if origem.strip()
+        )
+    )
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-        "http://127.0.0.1:8000",
-        "http://localhost:8000",
-        "http://127.0.0.1:5173",
-        "http://localhost:5173",
-    ],
+    allow_origins=origens_cors(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

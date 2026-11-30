@@ -45,6 +45,12 @@ def _grayscale(image: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
 
+def _gaussian_blur(image: np.ndarray, kernel_size: int, sigma: float) -> np.ndarray:
+    if sigma == 0:
+        return image.copy()
+    return cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
+
+
 def _prewitt(gray: np.ndarray) -> np.ndarray:
     kernel_x = np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]], dtype=np.float32)
     kernel_y = np.array([[1, 1, 1], [0, 0, 0], [-1, -1, -1]], dtype=np.float32)
@@ -113,11 +119,14 @@ def apply_filter_from_bytes(
     if filter_key == "mean":
         output = cv2.blur(image, (kernel_size, kernel_size))
     elif filter_key == "weighted_mean":
-        vector = cv2.getGaussianKernel(kernel_size, sigma if sigma > 0 else 0)
-        kernel = vector @ vector.T
-        output = cv2.filter2D(image, -1, kernel)
+        if sigma == 0:
+            output = image.copy()
+        else:
+            vector = cv2.getGaussianKernel(kernel_size, sigma)
+            kernel = vector @ vector.T
+            output = cv2.filter2D(image, -1, kernel)
     elif filter_key == "gaussian":
-        output = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
+        output = _gaussian_blur(image, kernel_size, sigma)
     elif filter_key == "laplacian":
         output = cv2.convertScaleAbs(cv2.Laplacian(_grayscale(image), cv2.CV_32F, ksize=kernel_size))
     elif filter_key == "sobel":
@@ -150,20 +159,20 @@ def apply_filter_from_bytes(
     elif filter_key == "bilateral":
         output = cv2.bilateralFilter(image, d=d, sigmaColor=sigma_color, sigmaSpace=sigma_space)
     elif filter_key == "unsharp":
-        blurred = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
+        blurred = _gaussian_blur(image, kernel_size, sigma)
         output = cv2.addWeighted(image, 1.0 + amount, blurred, -amount, 0)
     elif filter_key == "high_pass":
-        low = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
-        output = cv2.convertScaleAbs(cv2.subtract(image, low))
+        low = _gaussian_blur(image, kernel_size, sigma)
+        output = cv2.absdiff(image, low)
     elif filter_key == "low_pass":
-        output = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
+        output = _gaussian_blur(image, kernel_size, sigma)
     elif filter_key == "dog":
-        blur1 = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
-        blur2 = cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma2)
-        output = cv2.convertScaleAbs(cv2.subtract(blur2, blur1))
+        blur1 = _gaussian_blur(image, kernel_size, sigma)
+        blur2 = _gaussian_blur(image, kernel_size, sigma2)
+        output = cv2.absdiff(blur2, blur1)
     else:  # log
         gray = _grayscale(image)
-        blurred = cv2.GaussianBlur(gray, (kernel_size, kernel_size), sigmaX=sigma)
+        blurred = _gaussian_blur(gray, kernel_size, sigma)
         output = cv2.convertScaleAbs(cv2.Laplacian(blurred, cv2.CV_32F, ksize=kernel_size))
 
     return encode_png(output)

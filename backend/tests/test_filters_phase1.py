@@ -17,6 +17,14 @@ def _build_test_png(width: int, height: int) -> bytes:
     return encoded.tobytes()
 
 
+def _build_pattern_png(width: int, height: int) -> bytes:
+    values = np.arange(width * height, dtype=np.uint16).reshape(height, width)
+    image = ((values * 37) % 256).astype(np.uint8)
+    ok, encoded = cv2.imencode(".png", cv2.cvtColor(image, cv2.COLOR_GRAY2BGR))
+    assert ok
+    return encoded.tobytes()
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -67,6 +75,36 @@ def test_filters_phase1_rejects_invalid_filter_id():
 
     assert response.status_code == 400
     assert "filter_id must be one of:" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("filter_id", ["weighted_mean", "gaussian", "unsharp", "low_pass"])
+def test_filters_phase1_zero_sigma_preserves_image(filter_id: str):
+    payload = _build_pattern_png(width=50, height=50)
+    response = client.post(
+        f"/api/v1/image-processing/filters/apply?filter_id={filter_id}&kernel_size=5"
+        "&sigma=0",
+        files={"file": ("sample.png", payload, "image/png")},
+    )
+
+    expected = cv2.imdecode(np.frombuffer(payload, dtype=np.uint8), cv2.IMREAD_COLOR)
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert response.status_code == 200
+    assert expected is not None
+    assert decoded is not None
+    np.testing.assert_array_equal(decoded, expected)
+
+
+def test_filters_phase1_high_pass_with_zero_sigma_is_black():
+    payload = _build_pattern_png(width=50, height=50)
+    response = client.post(
+        "/api/v1/image-processing/filters/apply?filter_id=high_pass&kernel_size=5&sigma=0",
+        files={"file": ("sample.png", payload, "image/png")},
+    )
+
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert response.status_code == 200
+    assert decoded is not None
+    assert decoded.max() == 0
 
 
 @pytest.mark.parametrize(

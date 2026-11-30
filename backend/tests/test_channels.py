@@ -75,10 +75,43 @@ def test_channels_convert_supports_grayscale_alias():
 
 
 @pytest.mark.parametrize(
-    "channel_id",
-    ["r", "g", "b", "h", "s", "v", "l", "a", "b_lab", "y", "cb", "cr"],
+    ("target", "expected"),
+    [
+        ("gray", 143),
+        ("hsv", [14, 244, 240]),
+        ("hsl", [14, 125, 235]),
+    ],
 )
-def test_channels_extract_supported_channel_ids(channel_id: str):
+def test_channels_convert_interprets_input_as_bgr(target: str, expected: int | list[int]):
+    response = client.post(
+        f"/api/v1/image-processing/channels/convert?target={target}",
+        files={"file": ("sample.png", _build_test_png(80, 80), "image/png")},
+    )
+
+    assert response.status_code == 200
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    assert decoded is not None
+    np.testing.assert_array_equal(decoded[0, 0], expected)
+
+
+@pytest.mark.parametrize(
+    ("channel_id", "expected"),
+    [
+        ("r", 240),
+        ("g", 120),
+        ("b", 10),
+        ("h", 14),
+        ("s", 244),
+        ("v", 240),
+        ("l", 162),
+        ("a", 169),
+        ("b_lab", 197),
+        ("y", 143),
+        ("cb", 53),
+        ("cr", 197),
+    ],
+)
+def test_channels_extract_supported_channel_ids(channel_id: str, expected: int):
     payload = _build_test_png(width=90, height=90)
     response = client.post(
         f"/api/v1/image-processing/channels/extract?channel_id={channel_id}",
@@ -93,8 +126,8 @@ def test_channels_extract_supported_channel_ids(channel_id: str):
     assert len(decoded.shape) == 2
     assert decoded.shape[0] == 90
     assert decoded.shape[1] == 90
-    assert decoded.min() >= 0
-    assert decoded.max() <= 255
+    assert decoded.min() == expected
+    assert decoded.max() == expected
 
 
 def test_channels_extract_rejects_invalid_channel_id():

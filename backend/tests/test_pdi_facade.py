@@ -92,7 +92,9 @@ def test_facade_run_accepts_imagem_field_and_returns_data_url():
     assert body['tecnica'] == 'canais-converter'
     assert body['saidas']['Imagem'].startswith('data:image/png;base64,')
     assert 'Visualizacao' not in body['saidas']
-    assert body['codigo'] == 'OK'
+    assert 'from google.colab import files' in body['codigo']
+    assert "target = 'gray'" in body['codigo']
+    compile(body['codigo'], '<canais-converter>', 'exec')
 
 
 def test_facade_histogram_returns_visualization_only_for_declared_outputs():
@@ -168,3 +170,5 @@ def test_every_manifest_executes_with_its_defaults(tecnica_id: str):
     body = response.json()
     assert body['tecnica'] == tecnica_id
     assert body['saidas']
+    assert 'from google.colab import files' in body['codigo']
+    compile(body['codigo'], f'<{tecnica_id}>', 'exec')

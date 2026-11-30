@@ -31,6 +31,7 @@ from app.schemas.pdi_facade import (
     Tipo,
 )
 from app.services.image_processing.channels import convert_color_space_from_bytes, extract_channel_from_bytes
+from app.services.image_processing.codigo_python import codigo_python
 from app.services.image_processing.contours import (
     approximate_contours_from_bytes,
     contour_metrics_from_bytes,
@@ -1383,7 +1384,7 @@ async def executar_tecnica(
             tecnica=id,
             entradas={entry_name: _build_input_info(image_bytes)},
             saidas=saidas,
-            codigo="OK",
+            codigo=codigo_python(id, parametros_resolvidos),
             tempo_ms=tempo_ms,
             avisos=[],
             etapas_internas=[] if detalhar == "true" else [],

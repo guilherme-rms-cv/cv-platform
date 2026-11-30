@@ -108,6 +108,30 @@ def test_filters_phase1_high_pass_with_zero_sigma_is_black():
 
 
 @pytest.mark.parametrize(
+    ("sigma", "sigma2"),
+    [
+        (1.2, 2.4),
+        (10.0, 11.0),
+        (19.9, 20.0),
+    ],
+)
+def test_filters_phase1_dog_preserves_small_sigma_differences(
+    sigma: float, sigma2: float
+):
+    response = client.post(
+        "/api/v1/image-processing/filters/apply"
+        f"?filter_id=dog&kernel_size=3&sigma={sigma}&sigma2={sigma2}",
+        files={"file": ("sample.png", _build_pattern_png(50, 50), "image/png")},
+    )
+
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert response.status_code == 200
+    assert decoded is not None
+    assert decoded.max() == 255
+    assert decoded.min() == 0
+
+
+@pytest.mark.parametrize(
     ("query", "expected_detail"),
     [
         (

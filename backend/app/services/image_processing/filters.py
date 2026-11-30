@@ -51,6 +51,19 @@ def _gaussian_blur(image: np.ndarray, kernel_size: int, sigma: float) -> np.ndar
     return cv2.GaussianBlur(image, (kernel_size, kernel_size), sigmaX=sigma)
 
 
+def _difference_of_gaussians(
+    image: np.ndarray, kernel_size: int, sigma: float, sigma2: float
+) -> np.ndarray:
+    source = image.astype(np.float32)
+    blur1 = _gaussian_blur(source, kernel_size, sigma)
+    blur2 = _gaussian_blur(source, kernel_size, sigma2)
+    difference = np.abs(blur2 - blur1)
+    if not np.any(difference):
+        return np.zeros_like(image)
+    normalized = cv2.normalize(difference, None, 0, 255, cv2.NORM_MINMAX)
+    return normalized.astype(np.uint8)
+
+
 def _prewitt(gray: np.ndarray) -> np.ndarray:
     kernel_x = np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]], dtype=np.float32)
     kernel_y = np.array([[1, 1, 1], [0, 0, 0], [-1, -1, -1]], dtype=np.float32)
@@ -167,9 +180,7 @@ def apply_filter_from_bytes(
     elif filter_key == "low_pass":
         output = _gaussian_blur(image, kernel_size, sigma)
     elif filter_key == "dog":
-        blur1 = _gaussian_blur(image, kernel_size, sigma)
-        blur2 = _gaussian_blur(image, kernel_size, sigma2)
-        output = cv2.absdiff(blur2, blur1)
+        output = _difference_of_gaussians(image, kernel_size, sigma, sigma2)
     else:  # log
         gray = _grayscale(image)
         blurred = _gaussian_blur(gray, kernel_size, sigma)

@@ -34,7 +34,7 @@ def test_facade_catalog_endpoints_return_expected_shapes():
     assert any(item['id'] == 'filtros-aplicar' for item in payload['filtros'])
 
 
-def test_facade_has_notation_and_references_for_fundamentals_channels_and_histogram():
+def test_facade_has_notation_and_references_for_core_pdi_tabs():
     response = client.get('/api/v1/techniques')
     assert response.status_code == 200
     catalog = response.json()
@@ -44,6 +44,10 @@ def test_facade_has_notation_and_references_for_fundamentals_channels_and_histog
         "fundamentos-kernel-window",
         "canais-converter",
         "canais-extrair",
+        "filtros-aplicar",
+        "bordas-classicas",
+        "bordas-avancadas",
+        "morfologia-aplicar",
         "histograma-intensidade",
         "histograma-rgb",
         "histograma-canal",

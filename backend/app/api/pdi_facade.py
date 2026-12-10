@@ -600,6 +600,63 @@ REFS_HISTOGRAMA = [
     ),
 ]
 
+REFS_FILTROS = [
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="3.5",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Computer Vision: Algorithms and Applications",
+        onde="2nd ed., Springer",
+        ano=2022,
+        autores=["SZELISKI, R."],
+        secao="3.2",
+    ),
+]
+
+REFS_BORDAS = [
+    _referencia(
+        tipo="artigo",
+        titulo="A Computational Approach to Edge Detection",
+        onde="IEEE Transactions on Pattern Analysis and Machine Intelligence, 8(6), 679-698",
+        ano=1986,
+        autores=["CANNY, J."],
+        url="https://doi.org/10.1109/TPAMI.1986.4767851",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="10.2",
+    ),
+]
+
+REFS_MORFOLOGIA = [
+    _referencia(
+        tipo="livro",
+        titulo="Image Analysis and Mathematical Morphology",
+        onde="Academic Press",
+        ano=1982,
+        autores=["SERRA, J."],
+        secao="3",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="9.2",
+    ),
+]
+
 
 TECNICAS: dict[str, TecnicaDef] = {
     "fundamentos-metadata": TecnicaDef(
@@ -763,6 +820,28 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="filtros",
             familia="filtros",
             textos=_textos("Filtros", "Aplica filtros lineares e não lineares."),
+            notacao=_notacao(
+                latex="J(x,y)=\\sum_{i=-k}^{k}\\sum_{j=-k}^{k}W(i,j)\\,I(x+i,y+j)",
+                legenda_pt=[
+                    "$I$ e $J$: imagens de entrada e saída.",
+                    "$W(i,j)$: peso da máscara (kernel).",
+                    "$k$: raio do kernel; tamanho total $2k+1$.",
+                ],
+                legenda_en=[
+                    "$I$ and $J$: input and output images.",
+                    "$W(i,j)$: mask (kernel) weight.",
+                    "$k$: kernel radius; full size $2k+1$.",
+                ],
+                legenda_es=[
+                    "$I$ y $J$: imágenes de entrada y salida.",
+                    "$W(i,j)$: peso de la máscara (kernel).",
+                    "$k$: radio del kernel; tamaño total $2k+1$.",
+                ],
+                nota_pt="Filtros não lineares (como mediana, máximo e mínimo) não seguem essa soma, mas ainda operam na mesma vizinhança local.",
+                nota_en="Nonlinear filters (such as median, max, and min) do not follow this sum, but still operate on the same local neighborhood.",
+                nota_es="Los filtros no lineales (como mediana, máximo y mínimo) no siguen esta suma, pero operan en el mismo vecindario local.",
+            ),
+            referencias=REFS_FILTROS,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -811,6 +890,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="bordas",
             familia="bordas",
             textos=_textos("Bordas clássicas", "Roberts, Prewitt, Sobel, Scharr e Laplaciano."),
+            notacao=_notacao(
+                latex="\\nabla I(x,y)=\\begin{bmatrix}I_x&I_y\\end{bmatrix}^{T},\\qquad \\|\\nabla I\\|=\\sqrt{I_x^2+I_y^2}",
+                legenda_pt=[
+                    "$I_x$ e $I_y$: derivadas aproximadas nas direções horizontal e vertical.",
+                    "$\\nabla I$: vetor de gradiente local.",
+                    "$\\|\\nabla I\\|$: magnitude usada para destacar bordas.",
+                ],
+                legenda_en=[
+                    "$I_x$ and $I_y$: derivatives approximated in horizontal and vertical directions.",
+                    "$\\nabla I$: local gradient vector.",
+                    "$\\|\\nabla I\\|$: magnitude used to emphasize edges.",
+                ],
+                legenda_es=[
+                    "$I_x$ e $I_y$: derivadas aproximadas en direcciones horizontal y vertical.",
+                    "$\\nabla I$: vector de gradiente local.",
+                    "$\\|\\nabla I\\|$: magnitud usada para resaltar bordes.",
+                ],
+            ),
+            referencias=REFS_BORDAS,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -829,6 +927,28 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="bordas",
             familia="bordas",
             textos=_textos("Bordas avançadas", "Canny, LoG, DoG e zero-crossing."),
+            notacao=_notacao(
+                latex="I_G=G_\\sigma * I,\\qquad \\text{NMS}(\\|\\nabla I_G\\|),\\qquad T_{baixa}<T_{alta}",
+                legenda_pt=[
+                    "$G_\\sigma$: gaussiana de desvio padrão $\\sigma$ para suavização.",
+                    "$\\text{NMS}$: supressão de não máximos na direção do gradiente.",
+                    "$T_{baixa}$ e $T_{alta}$: limiares da histerese do Canny.",
+                ],
+                legenda_en=[
+                    "$G_\\sigma$: Gaussian with standard deviation $\\sigma$ for smoothing.",
+                    "$\\text{NMS}$: non-maximum suppression along the gradient direction.",
+                    "$T_{baixa}$ and $T_{alta}$: Canny hysteresis thresholds.",
+                ],
+                legenda_es=[
+                    "$G_\\sigma$: gaussiana de desviación estándar $\\sigma$ para suavizado.",
+                    "$\\text{NMS}$: supresión de no máximos en la dirección del gradiente.",
+                    "$T_{baixa}$ y $T_{alta}$: umbrales de histéresis de Canny.",
+                ],
+                nota_pt="Nos métodos LoG e DoG, as bordas surgem nas mudanças de sinal da segunda derivada após suavização.",
+                nota_en="In LoG and DoG, edges emerge at sign changes of the second derivative after smoothing.",
+                nota_es="En LoG y DoG, los bordes aparecen en los cambios de signo de la segunda derivada después del suavizado.",
+            ),
+            referencias=REFS_BORDAS,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -1180,6 +1300,28 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="morfologia",
             familia="morfologia",
             textos=_textos("Morfologia", "Operações morfológicas clássicas."),
+            notacao=_notacao(
+                latex="A\\ominus B=\\{z\\mid B_z\\subseteq A\\},\\qquad A\\oplus B=\\{z\\mid (\\hat B)_z\\cap A\\neq\\varnothing\\}",
+                legenda_pt=[
+                    "$A$: conjunto de pixels do objeto (imagem binária).",
+                    "$B$: elemento estruturante (kernel morfológico).",
+                    "$\\ominus$ e $\\oplus$: erosão e dilatação.",
+                ],
+                legenda_en=[
+                    "$A$: set of object pixels (binary image).",
+                    "$B$: structuring element (morphological kernel).",
+                    "$\\ominus$ and $\\oplus$: erosion and dilation.",
+                ],
+                legenda_es=[
+                    "$A$: conjunto de píxeles del objeto (imagen binaria).",
+                    "$B$: elemento estructurante (kernel morfológico).",
+                    "$\\ominus$ y $\\oplus$: erosión y dilatación.",
+                ],
+                nota_pt="Abertura e fechamento são composições: abertura = erosão seguida de dilatação; fechamento = dilatação seguida de erosão.",
+                nota_en="Opening and closing are compositions: opening = erosion followed by dilation; closing = dilation followed by erosion.",
+                nota_es="La apertura y el cierre son composiciones: apertura = erosión seguida de dilatación; cierre = dilatación seguida de erosión.",
+            ),
+            referencias=REFS_MORFOLOGIA,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},

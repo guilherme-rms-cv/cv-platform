@@ -76,6 +76,33 @@ def test_facade_has_notation_and_references_for_core_pdi_tabs():
         assert len(tecnica["referencias"]) > 0
 
 
+def test_edge_detectors_are_not_duplicated_in_filters_catalog():
+    response = client.get('/api/v1/techniques')
+    assert response.status_code == 200
+    catalog = response.json()
+    filtros = next(item for item in catalog["filtros"] if item["id"] == "filtros-aplicar")
+    filtros_classicos = {
+        "roberts",
+        "prewitt",
+        "sobel",
+        "scharr",
+        "laplacian",
+        "log",
+        "dog",
+    }
+    assert set(filtros["parametros"]["filter_id"]["opcoes"]).isdisjoint(filtros_classicos)
+    assert "sigma2" not in filtros["parametros"]
+
+    bordas = {
+        opcao
+        for item_id in ("bordas-classicas", "bordas-avancadas")
+        for item in catalog["bordas"]
+        if item["id"] == item_id
+        for opcao in item["parametros"]["method"]["opcoes"]
+    }
+    assert filtros_classicos <= bordas
+
+
 def test_facade_cors_allows_vite_origin():
     response = client.options(
         '/api/v1/abas',

@@ -657,6 +657,63 @@ REFS_MORFOLOGIA = [
     ),
 ]
 
+REFS_TRANSFORMACOES = [
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="2.4",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Computer Vision: Algorithms and Applications",
+        onde="2nd ed., Springer",
+        ano=2022,
+        autores=["SZELISKI, R."],
+        secao="3.6",
+    ),
+]
+
+REFS_CONTORNOS = [
+    _referencia(
+        tipo="artigo",
+        titulo="Topological Structural Analysis of Digitized Binary Images by Border Following",
+        onde="Computer Vision, Graphics, and Image Processing, 30(1), 32-46",
+        ano=1985,
+        autores=["SUZUKI, S.", "ABE, K."],
+        url="https://doi.org/10.1016/0734-189X(85)90016-7",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="11.2",
+    ),
+]
+
+REFS_SEGMENTACAO = [
+    _referencia(
+        tipo="artigo",
+        titulo="Interactive Foreground Extraction using Iterated Graph Cuts",
+        onde="ACM Transactions on Graphics, 23(3), 309-314",
+        ano=2004,
+        autores=["ROTHER, C.", "KOLMOGOROV, V.", "BLAKE, A."],
+        url="https://doi.org/10.1145/1015706.1015720",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="10.3",
+    ),
+]
+
 
 TECNICAS: dict[str, TecnicaDef] = {
     "fundamentos-metadata": TecnicaDef(
@@ -1342,6 +1399,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="transformacoes",
             familia="transformacoes",
             textos=_textos("Transformação geométrica", "Translação, rotação, escala e afins."),
+            notacao=_notacao(
+                latex="\\begin{bmatrix}x'\\\\y'\\\\1\\end{bmatrix}=\\mathbf{H}\\begin{bmatrix}x\\\\y\\\\1\\end{bmatrix}",
+                legenda_pt=[
+                    "$\\mathbf{H}$: matriz da transformação (afim ou projetiva).",
+                    "$(x,y)$ e $(x',y')$: coordenadas antes e depois da transformação.",
+                    "Translação, rotação, escala e cisalhamento são casos particulares de $\\mathbf{H}$.",
+                ],
+                legenda_en=[
+                    "$\\mathbf{H}$: transformation matrix (affine or projective).",
+                    "$(x,y)$ and $(x',y')$: coordinates before and after the transform.",
+                    "Translation, rotation, scaling, and shear are special cases of $\\mathbf{H}$.",
+                ],
+                legenda_es=[
+                    "$\\mathbf{H}$: matriz de transformación (afín o proyectiva).",
+                    "$(x,y)$ y $(x',y')$: coordenadas antes y después de la transformación.",
+                    "Traslación, rotación, escala y cizallamiento son casos particulares de $\\mathbf{H}$.",
+                ],
+            ),
+            referencias=REFS_TRANSFORMACOES,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -1383,6 +1459,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="contornos",
             familia="contornos",
             textos=_textos("Detecção de contornos", "Encontra contornos e hierarquia."),
+            notacao=_notacao(
+                latex="C=\\{(x_i,y_i)\\}_{i=1}^{n}",
+                legenda_pt=[
+                    "$C$: sequência ordenada de pontos do contorno.",
+                    "$n$: número de pontos da fronteira detectada.",
+                    "O modo de recuperação define quais fronteiras entram em $C$.",
+                ],
+                legenda_en=[
+                    "$C$: ordered sequence of contour points.",
+                    "$n$: number of detected boundary points.",
+                    "The retrieval mode determines which boundaries are included in $C$.",
+                ],
+                legenda_es=[
+                    "$C$: secuencia ordenada de puntos del contorno.",
+                    "$n$: número de puntos de la frontera detectada.",
+                    "El modo de recuperación define qué fronteras entran en $C$.",
+                ],
+            ),
+            referencias=REFS_CONTORNOS,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -1398,6 +1493,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="contornos",
             familia="contornos",
             textos=_textos("Aproximação de contornos", "Aproxima contornos por polígonos."),
+            notacao=_notacao(
+                latex="\\epsilon = \\rho\\,P,\\qquad C\\rightarrow \\tilde C",
+                legenda_pt=[
+                    "$P$: perímetro do contorno original.",
+                    "$\\rho$: razão $\\text{epsilon\\_ratio}$ escolhida.",
+                    "$\\tilde C$: polígono aproximado após simplificação.",
+                ],
+                legenda_en=[
+                    "$P$: perimeter of the original contour.",
+                    "$\\rho$: selected $\\text{epsilon\\_ratio}$ value.",
+                    "$\\tilde C$: approximated polygon after simplification.",
+                ],
+                legenda_es=[
+                    "$P$: perímetro del contorno original.",
+                    "$\\rho$: razón $\\text{epsilon\\_ratio}$ elegida.",
+                    "$\\tilde C$: polígono aproximado tras la simplificación.",
+                ],
+            ),
+            referencias=REFS_CONTORNOS,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -1416,6 +1530,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="contornos",
             familia="contornos",
             textos=_textos("Métricas de contornos", "Área, perímetro e métricas geométricas."),
+            notacao=_notacao(
+                latex="A=\\sum_{(x,y)\\in R}1,\\qquad P=\\sum_i\\|p_{i+1}-p_i\\|",
+                legenda_pt=[
+                    "$A$: área da região delimitada pelo contorno.",
+                    "$P$: perímetro estimado pela soma dos segmentos da borda.",
+                    "$R$: conjunto de pixels internos ao contorno.",
+                ],
+                legenda_en=[
+                    "$A$: area of the region enclosed by the contour.",
+                    "$P$: perimeter estimated by summing boundary segments.",
+                    "$R$: set of pixels inside the contour.",
+                ],
+                legenda_es=[
+                    "$A$: área de la región delimitada por el contorno.",
+                    "$P$: perímetro estimado por la suma de segmentos de borde.",
+                    "$R$: conjunto de píxeles internos al contorno.",
+                ],
+            ),
+            referencias=REFS_CONTORNOS,
             no_pipeline=False,
             ordem=30,
             entradas={"imagem": Tipo.Imagem},
@@ -1433,6 +1566,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("Segmentação por limiar", "Segmentação por limiar global e adaptativo."),
+            notacao=_notacao(
+                latex="M(x,y)=\\mathbb{1}[I(x,y)\\ge\\tau]",
+                legenda_pt=[
+                    "$\\tau$: limiar de decisão.",
+                    "$\\mathbb{1}[\\cdot]$: função indicadora binária.",
+                    "$M$: máscara de segmentação resultante.",
+                ],
+                legenda_en=[
+                    "$\\tau$: decision threshold.",
+                    "$\\mathbb{1}[\\cdot]$: binary indicator function.",
+                    "$M$: resulting segmentation mask.",
+                ],
+                legenda_es=[
+                    "$\\tau$: umbral de decisión.",
+                    "$\\mathbb{1}[\\cdot]$: función indicadora binaria.",
+                    "$M$: máscara de segmentación resultante.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -1454,6 +1606,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("Watershed", "Segmentação por watershed."),
+            notacao=_notacao(
+                latex="\\nabla I\\ \\Rightarrow\\ \\text{bacias e divisores}",
+                legenda_pt=[
+                    "$\\nabla I$: relevo de gradiente da imagem.",
+                    "Marcadores iniciam bacias que crescem até se encontrar.",
+                    "As linhas de encontro definem as fronteiras segmentadas.",
+                ],
+                legenda_en=[
+                    "$\\nabla I$: gradient landscape of the image.",
+                    "Markers initialize basins that grow until they meet.",
+                    "Meeting lines define the segmented boundaries.",
+                ],
+                legenda_es=[
+                    "$\\nabla I$: relieve de gradiente de la imagen.",
+                    "Los marcadores inician cuencas que crecen hasta encontrarse.",
+                    "Las líneas de encuentro definen las fronteras segmentadas.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=30,
             entradas={"imagem": Tipo.Imagem},
@@ -1473,6 +1644,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("K-means", "Segmentação por agrupamento."),
+            notacao=_notacao(
+                latex="\\min_{\\{\\mu_k\\}}\\sum_{k=1}^{K}\\sum_{x\\in C_k}\\|x-\\mu_k\\|^2",
+                legenda_pt=[
+                    "$K$: número de clusters.",
+                    "$\\mu_k$: centróide do cluster $k$.",
+                    "$C_k$: conjunto de pixels atribuídos ao cluster $k$.",
+                ],
+                legenda_en=[
+                    "$K$: number of clusters.",
+                    "$\\mu_k$: centroid of cluster $k$.",
+                    "$C_k$: set of pixels assigned to cluster $k$.",
+                ],
+                legenda_es=[
+                    "$K$: número de clústeres.",
+                    "$\\mu_k$: centroide del clúster $k$.",
+                    "$C_k$: conjunto de píxeles asignados al clúster $k$.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=40,
             entradas={"imagem": Tipo.Imagem},
@@ -1493,6 +1683,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("GrabCut", "Segmentação iterativa com retângulo opcional."),
+            notacao=_notacao(
+                latex="E(L,\\theta)=U(L,\\theta,Z)+V(L,Z)",
+                legenda_pt=[
+                    "$L$: rótulos de primeiro plano/fundo por pixel.",
+                    "$U$: termo de dados (modelos de cor).",
+                    "$V$: termo de suavidade entre vizinhos.",
+                ],
+                legenda_en=[
+                    "$L$: foreground/background labels per pixel.",
+                    "$U$: data term (color models).",
+                    "$V$: smoothness term between neighbors.",
+                ],
+                legenda_es=[
+                    "$L$: etiquetas de primer plano/fondo por píxel.",
+                    "$U$: término de datos (modelos de color).",
+                    "$V$: término de suavidad entre vecinos.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=50,
             entradas={"imagem": Tipo.Imagem},
@@ -1514,6 +1723,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("Snakes", "Contorno ativo clássico."),
+            notacao=_notacao(
+                latex="E_{snake}=\\int (\\alpha\\|v'(s)\\|^2+\\beta\\|v''(s)\\|^2+E_{img}(v(s)))\\,ds",
+                legenda_pt=[
+                    "$v(s)$: curva paramétrica do contorno.",
+                    "$\\alpha$ e $\\beta$: pesos de elasticidade e rigidez.",
+                    "$E_{img}$: termo de atração às bordas da imagem.",
+                ],
+                legenda_en=[
+                    "$v(s)$: contour parametric curve.",
+                    "$\\alpha$ and $\\beta$: elasticity and rigidity weights.",
+                    "$E_{img}$: attraction term to image edges.",
+                ],
+                legenda_es=[
+                    "$v(s)$: curva paramétrica del contorno.",
+                    "$\\alpha$ y $\\beta$: pesos de elasticidad y rigidez.",
+                    "$E_{img}$: término de atracción a bordes de la imagen.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=60,
             entradas={"imagem": Tipo.Imagem},
@@ -1540,6 +1768,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="segmentacao",
             familia="segmentacao",
             textos=_textos("Level set", "Segmentação por level set."),
+            notacao=_notacao(
+                latex="\\frac{\\partial\\phi}{\\partial t}=\\mu\\kappa\\|\\nabla\\phi\\|+\\lambda_{in}(I-c_{in})^2-\\lambda_{out}(I-c_{out})^2",
+                legenda_pt=[
+                    "$\\phi$: função level set cuja isolinha define o contorno.",
+                    "$\\kappa$: curvatura local do contorno.",
+                    "$c_{in}, c_{out}$: médias de intensidade dentro e fora da curva.",
+                ],
+                legenda_en=[
+                    "$\\phi$: level-set function whose isoline defines the contour.",
+                    "$\\kappa$: local contour curvature.",
+                    "$c_{in}, c_{out}$: mean intensities inside and outside the curve.",
+                ],
+                legenda_es=[
+                    "$\\phi$: función level set cuya isolínea define el contorno.",
+                    "$\\kappa$: curvatura local del contorno.",
+                    "$c_{in}, c_{out}$: medias de intensidad dentro y fuera de la curva.",
+                ],
+            ),
+            referencias=REFS_SEGMENTACAO,
             no_pipeline=False,
             ordem=70,
             entradas={"imagem": Tipo.Imagem},

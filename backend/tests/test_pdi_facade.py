@@ -56,6 +56,16 @@ def test_facade_has_notation_and_references_for_core_pdi_tabs():
         "histograma-hsv",
         "histograma-2d",
         "histograma-transformar",
+        "transformacao-geometrica",
+        "contornos-detectar",
+        "contornos-aproximar",
+        "contornos-metricas",
+        "segmentacao-limiar",
+        "segmentacao-watershed",
+        "segmentacao-kmeans",
+        "segmentacao-grabcut",
+        "segmentacao-snakes",
+        "segmentacao-level-set",
     }
 
     tecnicas = [tecnica for aba in catalog.values() for tecnica in aba if tecnica["id"] in ids]

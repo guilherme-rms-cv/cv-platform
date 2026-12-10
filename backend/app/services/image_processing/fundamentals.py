@@ -29,27 +29,15 @@ def _extract_kernel_window(image, kernel_size: int, x: int, y: int):
     return image[y : y + kernel_size, x : x + kernel_size]
 
 
-def kernel_window_from_bytes(image_bytes: bytes, kernel_size: int, x: int, y: int, mode: str) -> dict:
+def kernel_window_from_bytes(image_bytes: bytes, kernel_size: int, x: int, y: int) -> dict:
     image = decode_image(image_bytes)
     validate_dimensions(image)
 
     if kernel_size not in {3, 4, 5}:
         raise ValueError("kernel_size must be one of: 3, 4, 5")
 
-    if mode not in {"kernel", "full"}:
-        raise ValueError("mode must be one of: kernel, full")
-
     height, width = image.shape[:2]
     channels = image.shape[2] if len(image.shape) == 3 else 1
-
-    if mode == "full":
-        return {
-            "mode": "full",
-            "width": width,
-            "height": height,
-            "channels": channels,
-            "total_pixels": count_pixels(image),
-        }
 
     window = _extract_kernel_window(image, kernel_size=kernel_size, x=x, y=y)
     window_png_bytes = encode_png(window)

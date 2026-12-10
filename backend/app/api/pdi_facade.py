@@ -22,11 +22,14 @@ from app.schemas.pdi_facade import (
     Exemplo,
     InfoEntrada,
     ManifestoPublico,
+    Notacao,
     Parametro,
+    Referencia,
     RespostaExecucao,
     Saidas,
     Textos,
     TextosExemplo,
+    TextosNotacao,
     TextosParametro,
     Tipo,
 )
@@ -112,7 +115,7 @@ TRADUCOES_PT_EN_ES: dict[str, tuple[str, str]] = {
     "Metadados da imagem": ("Image metadata", "Metadatos de la imagen"),
     "Retorna medidas básicas da entrada.": ("Returns basic input measurements.", "Devuelve medidas básicas de la entrada."),
     "Janela do kernel": ("Kernel window", "Ventana del núcleo"),
-    "Inspeciona janela local ou resumo total.": ("Inspects a local window or the full summary.", "Inspecciona una ventana local o el resumen total."),
+    "Inspeciona uma janela local da imagem.": ("Inspects a local image window.", "Inspecciona una ventana local de la imagen."),
     "Conversão de espaço de cor": ("Color-space conversion", "Conversión de espacio de color"),
     "Converte a imagem para outro espaço de cor.": ("Converts the image to another color space.", "Convierte la imagen a otro espacio de color."),
     "Extração de canal": ("Channel extraction", "Extracción de canal"),
@@ -164,7 +167,6 @@ TRADUCOES_PT_EN_ES: dict[str, tuple[str, str]] = {
     "3, 4 ou 5": ("3, 4, or 5", "3, 4 o 5"),
     "Coordenada x da janela": ("Window x coordinate", "Coordenada x de la ventana"),
     "Coordenada y da janela": ("Window y coordinate", "Coordenada y de la ventana"),
-    "kernel ou full": ("kernel or full", "kernel o full"),
     "Espaço de cor de saída": ("Output color space", "Espacio de color de salida"),
     "Canal para extração": ("Channel to extract", "Canal a extraer"),
     "Método de filtragem": ("Filtering method", "Método de filtrado"),
@@ -261,6 +263,56 @@ def _textos_parametro(nome: str, ajuda: str, opcoes: dict[str, str] | None = Non
         "en": TextosParametro(nome=nome_en, ajuda=ajuda_en, opcoes=opcoes),
         "es": TextosParametro(nome=nome_es, ajuda=ajuda_es, opcoes=opcoes),
     }
+
+
+def _textos_notacao(
+    legenda_pt: list[str],
+    legenda_en: list[str],
+    legenda_es: list[str],
+    nota_pt: str | None = None,
+    nota_en: str | None = None,
+    nota_es: str | None = None,
+) -> dict[str, TextosNotacao]:
+    return {
+        "pt": TextosNotacao(legenda=legenda_pt, nota=nota_pt),
+        "en": TextosNotacao(legenda=legenda_en, nota=nota_en),
+        "es": TextosNotacao(legenda=legenda_es, nota=nota_es),
+    }
+
+
+def _notacao(
+    latex: str,
+    legenda_pt: list[str],
+    legenda_en: list[str],
+    legenda_es: list[str],
+    nota_pt: str | None = None,
+    nota_en: str | None = None,
+    nota_es: str | None = None,
+) -> Notacao:
+    return Notacao(
+        latex=latex,
+        textos=_textos_notacao(legenda_pt, legenda_en, legenda_es, nota_pt, nota_en, nota_es),
+    )
+
+
+def _referencia(
+    tipo: str,
+    titulo: str,
+    onde: str,
+    ano: int,
+    autores: list[str] | None = None,
+    secao: str | None = None,
+    url: str | None = None,
+) -> Referencia:
+    return Referencia(
+        tipo=tipo,
+        titulo=titulo,
+        onde=onde,
+        ano=ano,
+        autores=autores,
+        secao=secao,
+        url=url,
+    )
 
 
 def _parametro_enum(nome: str, ajuda: str, padrao: str, opcoes: list[str]) -> Parametro:
@@ -491,6 +543,63 @@ EXEMPLOS: list[Exemplo] = [
 ]
 EXEMPLOS_MAP = {item.id: item for item in EXEMPLOS}
 
+REFS_FUNDAMENTOS = [
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="2.4",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Computer Vision: Algorithms and Applications",
+        onde="2nd ed., Springer",
+        ano=2022,
+        autores=["SZELISKI, R."],
+        secao="3.1",
+    ),
+]
+
+REFS_CANAIS = [
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="6.2",
+    ),
+    _referencia(
+        tipo="livro",
+        titulo="Computer Vision: Algorithms and Applications",
+        onde="2nd ed., Springer",
+        ano=2022,
+        autores=["SZELISKI, R."],
+        secao="2.1",
+    ),
+]
+
+REFS_HISTOGRAMA = [
+    _referencia(
+        tipo="livro",
+        titulo="Digital Image Processing",
+        onde="4th ed., Pearson",
+        ano=2018,
+        autores=["GONZALEZ, R. C.", "WOODS, R. E."],
+        secao="3.3",
+    ),
+    _referencia(
+        tipo="artigo",
+        titulo="Adaptive Histogram Equalization and Its Variations",
+        onde="Computer Vision, Graphics, and Image Processing, 39(3), 355-368",
+        ano=1987,
+        autores=["PIZER, S. M.", "AMBURN, E. P.", "AUSTIN, J. D."],
+        url="https://doi.org/10.1016/S0734-189X(87)80186-X",
+    ),
+]
+
 
 TECNICAS: dict[str, TecnicaDef] = {
     "fundamentos-metadata": TecnicaDef(
@@ -499,6 +608,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="fundamentos",
             familia="fundamentos",
             textos=_textos("Metadados da imagem", "Retorna medidas básicas da entrada."),
+            notacao=_notacao(
+                latex="P=H\\cdot W,\\quad c=\\text{canais},\\quad \\bar I=\\frac{1}{HW}\\sum_{y=1}^{H}\\sum_{x=1}^{W}I(x,y)",
+                legenda_pt=[
+                    "$H, W$: altura e largura da imagem em pixels.",
+                    "$P$: total de pixels da imagem.",
+                    "$\\bar I$: intensidade média da imagem.",
+                ],
+                legenda_en=[
+                    "$H, W$: image height and width in pixels.",
+                    "$P$: total number of image pixels.",
+                    "$\\bar I$: mean image intensity.",
+                ],
+                legenda_es=[
+                    "$H, W$: altura y ancho de la imagen en píxeles.",
+                    "$P$: cantidad total de píxeles de la imagen.",
+                    "$\\bar I$: intensidad media de la imagen.",
+                ],
+            ),
+            referencias=REFS_FUNDAMENTOS,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -512,7 +640,26 @@ TECNICAS: dict[str, TecnicaDef] = {
             id="fundamentos-kernel-window",
             aba="fundamentos",
             familia="fundamentos",
-            textos=_textos("Janela do kernel", "Inspeciona janela local ou resumo total."),
+            textos=_textos("Janela do kernel", "Inspeciona uma janela local da imagem."),
+            notacao=_notacao(
+                latex="W_{x,y}^{(k)}=I[y:y+k,\\ x:x+k]",
+                legenda_pt=[
+                    "$I$: imagem de entrada.",
+                    "$k$: lado da janela (3, 4 ou 5).",
+                    "$W_{x,y}^{(k)}$: recorte em $(x,y)$ com tamanho $k\\times k$.",
+                ],
+                legenda_en=[
+                    "$I$: input image.",
+                    "$k$: window side (3, 4, or 5).",
+                    "$W_{x,y}^{(k)}$: crop at $(x,y)$ with size $k\\times k$.",
+                ],
+                legenda_es=[
+                    "$I$: imagen de entrada.",
+                    "$k$: lado de la ventana (3, 4 o 5).",
+                    "$W_{x,y}^{(k)}$: recorte en $(x,y)$ de tamaño $k\\times k$.",
+                ],
+            ),
+            referencias=REFS_FUNDAMENTOS,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -522,11 +669,10 @@ TECNICAS: dict[str, TecnicaDef] = {
                 "kernel_size": _parametro_int("Tamanho do kernel", "3, 4 ou 5", 3, 3, 5),
                 "x": _parametro_int("X", "Coordenada x da janela", 0, 0, 200),
                 "y": _parametro_int("Y", "Coordenada y da janela", 0, 0, 200),
-                "mode": _parametro_enum("Modo", "kernel ou full", "kernel", ["kernel", "full"]),
             },
         ),
         executar=lambda img, p: _kernel_window_outputs(
-            kernel_window_from_bytes(img, p["kernel_size"], p["x"], p["y"], p["mode"])
+            kernel_window_from_bytes(img, p["kernel_size"], p["x"], p["y"])
         ),
     ),
     "canais-converter": TecnicaDef(
@@ -535,6 +681,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="canais",
             familia="canais",
             textos=_textos("Conversão de espaço de cor", "Converte a imagem para outro espaço de cor."),
+            notacao=_notacao(
+                latex="\\mathbf{p}'=T(\\mathbf{p}),\\quad Y=0.299R+0.587G+0.114B",
+                legenda_pt=[
+                    "$\\mathbf{p}$ e $\\mathbf{p}'$: pixel antes e depois da conversão.",
+                    "$T$: transformação para o espaço de cor de destino.",
+                    "$Y$: luminância aproximada no modelo YCbCr.",
+                ],
+                legenda_en=[
+                    "$\\mathbf{p}$ and $\\mathbf{p}'$: pixel before and after conversion.",
+                    "$T$: transformation to the target color space.",
+                    "$Y$: approximate luminance in the YCbCr model.",
+                ],
+                legenda_es=[
+                    "$\\mathbf{p}$ y $\\mathbf{p}'$: píxel antes y después de la conversión.",
+                    "$T$: transformación al espacio de color de destino.",
+                    "$Y$: luminancia aproximada en el modelo YCbCr.",
+                ],
+            ),
+            referencias=REFS_CANAIS,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -557,6 +722,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="canais",
             familia="canais",
             textos=_textos("Extração de canal", "Extrai um canal específico."),
+            notacao=_notacao(
+                latex="I_c(x,y)=\\mathbf{p}(x,y)_c",
+                legenda_pt=[
+                    "$\\mathbf{p}(x,y)$: vetor de componentes do pixel.",
+                    "$c$: canal escolhido (como $r$, $g$, $b$, $h$, $s$, $v$, $y$).",
+                    "$I_c$: imagem escalar formada só pelo canal selecionado.",
+                ],
+                legenda_en=[
+                    "$\\mathbf{p}(x,y)$: pixel component vector.",
+                    "$c$: selected channel (such as $r$, $g$, $b$, $h$, $s$, $v$, $y$).",
+                    "$I_c$: scalar image built from the selected channel only.",
+                ],
+                legenda_es=[
+                    "$\\mathbf{p}(x,y)$: vector de componentes del píxel.",
+                    "$c$: canal elegido (como $r$, $g$, $b$, $h$, $s$, $v$, $y$).",
+                    "$I_c$: imagen escalar formada solo por el canal seleccionado.",
+                ],
+            ),
+            referencias=REFS_CANAIS,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -705,6 +889,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma de intensidade", "Contagens no canal de cinza."),
+            notacao=_notacao(
+                latex="h(i)=\\#\\{(x,y)\\mid I(x,y)=i\\}",
+                legenda_pt=[
+                    "$I(x,y)$: intensidade do pixel em tons de cinza.",
+                    "$i$: nível de intensidade do bin.",
+                    "$h(i)$: número de pixels com intensidade $i$.",
+                ],
+                legenda_en=[
+                    "$I(x,y)$: grayscale intensity at pixel $(x,y)$.",
+                    "$i$: intensity level of the bin.",
+                    "$h(i)$: number of pixels with intensity $i$.",
+                ],
+                legenda_es=[
+                    "$I(x,y)$: intensidad en escala de grises del píxel $(x,y)$.",
+                    "$i$: nivel de intensidad del intervalo.",
+                    "$h(i)$: cantidad de píxeles con intensidad $i$.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
@@ -720,6 +923,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma RGB", "Histograma por canal RGB."),
+            notacao=_notacao(
+                latex="h_r(i),\\ h_g(i),\\ h_b(i)",
+                legenda_pt=[
+                    "$h_r, h_g, h_b$: histogramas dos canais vermelho, verde e azul.",
+                    "$i$: nível de intensidade no intervalo $[0,255]$.",
+                    "Cada canal é contado separadamente para comparar distribuição de cor.",
+                ],
+                legenda_en=[
+                    "$h_r, h_g, h_b$: histograms of red, green, and blue channels.",
+                    "$i$: intensity level in $[0,255]$.",
+                    "Each channel is counted independently to compare color distribution.",
+                ],
+                legenda_es=[
+                    "$h_r, h_g, h_b$: histogramas de los canales rojo, verde y azul.",
+                    "$i$: nivel de intensidad en $[0,255]$.",
+                    "Cada canal se cuenta por separado para comparar la distribución de color.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
@@ -735,6 +957,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma por canal", "Histograma de um canal selecionado."),
+            notacao=_notacao(
+                latex="h_c(i)=\\#\\{(x,y)\\mid I_c(x,y)=i\\}",
+                legenda_pt=[
+                    "$c$: canal escolhido para análise.",
+                    "$I_c$: imagem escalar do canal $c$.",
+                    "$h_c(i)$: contagem de pixels do canal $c$ no nível $i$.",
+                ],
+                legenda_en=[
+                    "$c$: selected channel for analysis.",
+                    "$I_c$: scalar image of channel $c$.",
+                    "$h_c(i)$: pixel count of channel $c$ at level $i$.",
+                ],
+                legenda_es=[
+                    "$c$: canal seleccionado para el análisis.",
+                    "$I_c$: imagen escalar del canal $c$.",
+                    "$h_c(i)$: conteo de píxeles del canal $c$ en el nivel $i$.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=30,
             entradas={"imagem": Tipo.Imagem},
@@ -755,6 +996,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma normalizado", "Histograma em probabilidade."),
+            notacao=_notacao(
+                latex="p(i)=\\frac{h(i)}{N},\\quad \\sum_i p(i)=1",
+                legenda_pt=[
+                    "$h(i)$: contagem do histograma no bin $i$.",
+                    "$N$: total de pixels da imagem.",
+                    "$p(i)$: probabilidade de ocorrência do nível $i$.",
+                ],
+                legenda_en=[
+                    "$h(i)$: histogram count at bin $i$.",
+                    "$N$: total number of image pixels.",
+                    "$p(i)$: occurrence probability of level $i$.",
+                ],
+                legenda_es=[
+                    "$h(i)$: conteo del histograma en el intervalo $i$.",
+                    "$N$: total de píxeles de la imagen.",
+                    "$p(i)$: probabilidad de ocurrencia del nivel $i$.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=40,
             entradas={"imagem": Tipo.Imagem},
@@ -770,6 +1030,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma cumulativo", "Acumulado da intensidade."),
+            notacao=_notacao(
+                latex="H_c(i)=\\sum_{j=0}^{i}h(j)",
+                legenda_pt=[
+                    "$h(j)$: contagem no nível $j$.",
+                    "$H_c(i)$: total acumulado até o nível $i$.",
+                    "$H_c$ cresce monotonicamente e termina em $N$.",
+                ],
+                legenda_en=[
+                    "$h(j)$: count at level $j$.",
+                    "$H_c(i)$: cumulative total up to level $i$.",
+                    "$H_c$ is monotonic and ends at $N$.",
+                ],
+                legenda_es=[
+                    "$h(j)$: conteo en el nivel $j$.",
+                    "$H_c(i)$: total acumulado hasta el nivel $i$.",
+                    "$H_c$ crece de forma monótona y termina en $N$.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=50,
             entradas={"imagem": Tipo.Imagem},
@@ -785,6 +1064,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma HSV", "Histograma por canal HSV."),
+            notacao=_notacao(
+                latex="h_H(i),\\ h_S(i),\\ h_V(i)",
+                legenda_pt=[
+                    "$h_H, h_S, h_V$: histogramas de matiz, saturação e valor.",
+                    "$H$: ângulo de cor; $S$: pureza; $V$: brilho.",
+                    "A separação facilita analisar cor e iluminação em eixos distintos.",
+                ],
+                legenda_en=[
+                    "$h_H, h_S, h_V$: hue, saturation, and value histograms.",
+                    "$H$: color angle; $S$: purity; $V$: brightness.",
+                    "Separation helps analyze color and illumination on distinct axes.",
+                ],
+                legenda_es=[
+                    "$h_H, h_S, h_V$: histogramas de matiz, saturación y valor.",
+                    "$H$: ángulo de color; $S$: pureza; $V$: brillo.",
+                    "La separación ayuda a analizar color e iluminación en ejes distintos.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=60,
             entradas={"imagem": Tipo.Imagem},
@@ -800,6 +1098,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Histograma 2D", "Histograma conjunto HxS."),
+            notacao=_notacao(
+                latex="h_{HS}(u,v)=\\#\\{(x,y)\\mid H(x,y)=u,\\ S(x,y)=v\\}",
+                legenda_pt=[
+                    "$u, v$: bins de matiz e saturação.",
+                    "$h_{HS}(u,v)$: frequência conjunta dos pares $(H,S)$.",
+                    "Representa distribuição de cor em duas dimensões.",
+                ],
+                legenda_en=[
+                    "$u, v$: hue and saturation bins.",
+                    "$h_{HS}(u,v)$: joint frequency of $(H,S)$ pairs.",
+                    "Represents color distribution in two dimensions.",
+                ],
+                legenda_es=[
+                    "$u, v$: intervalos de matiz y saturación.",
+                    "$h_{HS}(u,v)$: frecuencia conjunta de pares $(H,S)$.",
+                    "Representa la distribución de color en dos dimensiones.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=70,
             entradas={"imagem": Tipo.Imagem},
@@ -820,6 +1137,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             aba="histograma",
             familia="histograma",
             textos=_textos("Transformação de histograma", "Equalização e transformações de contraste."),
+            notacao=_notacao(
+                latex="s=T(r),\\quad s_k=(L-1)\\sum_{j=0}^{k}p_r(r_j)",
+                legenda_pt=[
+                    "$r$ e $s$: intensidades de entrada e saída.",
+                    "$T$: transformação monotônica aplicada ao histograma.",
+                    "$s_k$: forma discreta da equalização por CDF.",
+                ],
+                legenda_en=[
+                    "$r$ and $s$: input and output intensities.",
+                    "$T$: monotonic transform applied to the histogram.",
+                    "$s_k$: discrete CDF-based equalization form.",
+                ],
+                legenda_es=[
+                    "$r$ y $s$: intensidades de entrada y salida.",
+                    "$T$: transformación monótona aplicada al histograma.",
+                    "$s_k$: forma discreta de ecualización por CDF.",
+                ],
+            ),
+            referencias=REFS_HISTOGRAMA,
             no_pipeline=False,
             ordem=80,
             entradas={"imagem": Tipo.Imagem},

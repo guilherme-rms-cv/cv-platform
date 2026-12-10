@@ -92,6 +92,60 @@ class Limites(BaseModel):
     timeout_s: float = 30.0
 
 
+class TextosNotacao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    legenda: list[str]
+    nota: str | None = None
+
+
+class TextosFormula(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rotulo: str
+
+
+class TextosSimbolo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    significado: str
+
+
+class Formula(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latex: str
+    textos: dict[str, TextosFormula]
+
+
+class Simbolo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latex: str
+    textos: dict[str, TextosSimbolo]
+
+
+class Notacao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latex: str
+    textos: dict[str, TextosNotacao]
+    formulas: list[Formula] | None = None
+    simbolos: list[Simbolo] | None = None
+
+
+class Referencia(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tipo: Literal["artigo", "livro"]
+    titulo: str
+    onde: str
+    ano: int
+    secao: str | None = None
+    url: str | None = None
+    autores: list[str] | None = None
+
+
 class ManifestoPublico(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -107,6 +161,8 @@ class ManifestoPublico(BaseModel):
     saidas: list[Tipo] = Field(default_factory=list)
     parametros: dict[str, Parametro] = Field(default_factory=dict)
     exemplos: list[str] = Field(default_factory=list)
+    notacao: Notacao | None = None
+    referencias: list[Referencia] = Field(default_factory=list)
     etapas_internas: list[str] = Field(default_factory=list)
     textos_etapas: dict[str, dict[str, Textos]] = Field(default_factory=dict)
     limites: Limites = Field(default_factory=Limites)

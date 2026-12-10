@@ -43,13 +43,9 @@ def _fundamentos_kernel(p: dict[str, Any]) -> str:
 kernel_size = {p["kernel_size"]!r}
 x = {p["x"]!r}
 y = {p["y"]!r}
-mode = {p["mode"]!r}
-if mode == "full":
-    print({{"width": img.shape[1], "height": img.shape[0], "channels": img.shape[2]}})
-else:
-    window = img[y:y + kernel_size, x:x + kernel_size]
-    print(window.tolist())
-    cv2_imshow(window)
+window = img[y:y + kernel_size, x:x + kernel_size]
+print(window.tolist())
+cv2_imshow(window)
 """
 
 

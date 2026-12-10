@@ -228,7 +228,6 @@ async def fundamentals_kernel_window(
     kernel_size: int = Query(3, ge=3),
     x: int = Query(0, ge=0),
     y: int = Query(0, ge=0),
-    mode: str = Query("kernel"),
 ):
     try:
         image_bytes = await _read_upload_image_bytes(file)
@@ -237,7 +236,6 @@ async def fundamentals_kernel_window(
             kernel_size=kernel_size,
             x=x,
             y=y,
-            mode=mode,
         )
     except (
         UnsupportedContentTypeError,

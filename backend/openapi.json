@@ -499,16 +499,6 @@
               "default": 0,
               "title": "Y"
             }
-          },
-          {
-            "name": "mode",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "kernel",
-              "title": "Mode"
-            }
           }
         ],
         "requestBody": {
@@ -2468,7 +2458,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           }
         }
       }
@@ -2569,7 +2559,7 @@
                 }
               }
             },
-            "description": "Request Entity Too Large"
+            "description": "Content Too Large"
           },
           "415": {
             "content": {
@@ -2589,7 +2579,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "500": {
             "content": {
@@ -3244,6 +3234,28 @@
         ],
         "title": "Exemplo"
       },
+      "Formula": {
+        "properties": {
+          "latex": {
+            "type": "string",
+            "title": "Latex"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TextosFormula"
+            },
+            "type": "object",
+            "title": "Textos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latex",
+          "textos"
+        ],
+        "title": "Formula"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3386,6 +3398,23 @@
             "type": "array",
             "title": "Exemplos"
           },
+          "notacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Notacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "referencias": {
+            "items": {
+              "$ref": "#/components/schemas/Referencia"
+            },
+            "type": "array",
+            "title": "Referencias"
+          },
           "etapas_internas": {
             "items": {
               "type": "string"
@@ -3417,6 +3446,56 @@
           "no_pipeline"
         ],
         "title": "ManifestoPublico"
+      },
+      "Notacao": {
+        "properties": {
+          "latex": {
+            "type": "string",
+            "title": "Latex"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TextosNotacao"
+            },
+            "type": "object",
+            "title": "Textos"
+          },
+          "formulas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Formula"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formulas"
+          },
+          "simbolos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Simbolo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Simbolos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latex",
+          "textos"
+        ],
+        "title": "Notacao"
       },
       "Parametro": {
         "properties": {
@@ -3508,6 +3587,75 @@
           "textos"
         ],
         "title": "Parametro"
+      },
+      "Referencia": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "artigo",
+              "livro"
+            ],
+            "title": "Tipo"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "onde": {
+            "type": "string",
+            "title": "Onde"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "secao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secao"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "autores": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autores"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "titulo",
+          "onde",
+          "ano"
+        ],
+        "title": "Referencia"
       },
       "RespostaExecucao": {
         "properties": {
@@ -3653,6 +3801,28 @@
         "type": "object",
         "title": "Saidas"
       },
+      "Simbolo": {
+        "properties": {
+          "latex": {
+            "type": "string",
+            "title": "Latex"
+          },
+          "textos": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TextosSimbolo"
+            },
+            "type": "object",
+            "title": "Textos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latex",
+          "textos"
+        ],
+        "title": "Simbolo"
+      },
       "Textos": {
         "properties": {
           "nome": {
@@ -3691,6 +3861,48 @@
         ],
         "title": "TextosExemplo"
       },
+      "TextosFormula": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rotulo"
+        ],
+        "title": "TextosFormula"
+      },
+      "TextosNotacao": {
+        "properties": {
+          "legenda": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Legenda"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "legenda"
+        ],
+        "title": "TextosNotacao"
+      },
       "TextosParametro": {
         "properties": {
           "nome": {
@@ -3723,6 +3935,20 @@
           "ajuda"
         ],
         "title": "TextosParametro"
+      },
+      "TextosSimbolo": {
+        "properties": {
+          "significado": {
+            "type": "string",
+            "title": "Significado"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "significado"
+        ],
+        "title": "TextosSimbolo"
       },
       "Tipo": {
         "type": "string",

@@ -34,6 +34,34 @@ def test_facade_catalog_endpoints_return_expected_shapes():
     assert any(item['id'] == 'filtros-aplicar' for item in payload['filtros'])
 
 
+def test_facade_has_notation_and_references_for_fundamentals_channels_and_histogram():
+    response = client.get('/api/v1/techniques')
+    assert response.status_code == 200
+    catalog = response.json()
+
+    ids = {
+        "fundamentos-metadata",
+        "fundamentos-kernel-window",
+        "canais-converter",
+        "canais-extrair",
+        "histograma-intensidade",
+        "histograma-rgb",
+        "histograma-canal",
+        "histograma-normalizado",
+        "histograma-cumulativo",
+        "histograma-hsv",
+        "histograma-2d",
+        "histograma-transformar",
+    }
+
+    tecnicas = [tecnica for aba in catalog.values() for tecnica in aba if tecnica["id"] in ids]
+    assert {tecnica["id"] for tecnica in tecnicas} == ids
+    for tecnica in tecnicas:
+        assert tecnica.get("notacao") is not None
+        assert isinstance(tecnica.get("referencias"), list)
+        assert len(tecnica["referencias"]) > 0
+
+
 def test_facade_cors_allows_vite_origin():
     response = client.options(
         '/api/v1/abas',

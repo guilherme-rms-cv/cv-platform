@@ -129,7 +129,7 @@ def _filtros(p: dict[str, Any]) -> str:
     filter_id = p["filter_id"]
     kernel_size = p["kernel_size"]
     sigma = p["sigma"]
-    sigma2 = p["sigma2"]
+    sigma2 = p.get("sigma2", 2.4)
     amount = p["amount"]
     d = p["d"]
     sigma_color = p["sigma_color"]

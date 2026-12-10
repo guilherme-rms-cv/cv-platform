@@ -49,131 +49,166 @@ cv2_imshow(window)
 """
 
 
+def _escolher(mapa: dict[str, str], chave: str, rotulo: str) -> str:
+    trecho = mapa.get(chave)
+    if trecho is None:
+        raise ValueError(f"{rotulo} inválido para geração de código: {chave}")
+    return trecho
+
+
 def _canais_converter(p: dict[str, Any]) -> str:
+    target = p["target"]
+    corpo = _escolher(
+        {
+            "gray": "output = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)",
+            "hsv": "output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)",
+            "hsl": "output = cv2.cvtColor(img, cv2.COLOR_BGR2HLS)",
+            "hsi": """
+rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+r, g, b = cv2.split(rgb)
+intensity = (r + g + b) / 3.0
+minimum = np.minimum(np.minimum(r, g), b)
+saturation = np.where(intensity > 1e-6, 1.0 - minimum / np.maximum(intensity, 1e-6), 0.0)
+denominator = np.sqrt((r - g) ** 2 + (r - b) * (g - b)) + 1e-8
+theta = np.arccos(np.clip((0.5 * ((r - g) + (r - b))) / denominator, -1.0, 1.0))
+hue = np.where(b <= g, theta, 2.0 * np.pi - theta)
+output = np.dstack((
+    np.clip(hue / (2.0 * np.pi) * 255.0, 0, 255),
+    np.clip(saturation * 255.0, 0, 255),
+    np.clip(intensity * 255.0, 0, 255),
+)).astype(np.uint8)""",
+            "ycbcr": """
+y, cr, cb = cv2.split(cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb))
+output = cv2.merge((y, cb, cr))""",
+            "cmyk": """
+rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+r, g, b = cv2.split(rgb)
+k = 1.0 - np.maximum(np.maximum(r, g), b)
+denominator = np.where(1.0 - k < 1e-6, 1.0, 1.0 - k)
+c = np.where(1.0 - k < 1e-6, 0.0, (1.0 - r - k) / denominator)
+m = np.where(1.0 - k < 1e-6, 0.0, (1.0 - g - k) / denominator)
+y = np.where(1.0 - k < 1e-6, 0.0, (1.0 - b - k) / denominator)
+output = np.clip(np.dstack((c, m, y, k)) * 255.0, 0, 255).astype(np.uint8)""",
+        },
+        target,
+        "target",
+    )
     return f"""
-target = {p["target"]!r}
-if target == "gray":
-    output = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-elif target == "hsv":
-    output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-elif target == "hsl":
-    output = cv2.cvtColor(img, cv2.COLOR_BGR2HLS)
-elif target == "hsi":
-    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-    r, g, b = cv2.split(rgb)
-    intensity = (r + g + b) / 3.0
-    minimum = np.minimum(np.minimum(r, g), b)
-    saturation = np.where(intensity > 1e-6, 1.0 - minimum / np.maximum(intensity, 1e-6), 0.0)
-    denominator = np.sqrt((r - g) ** 2 + (r - b) * (g - b)) + 1e-8
-    theta = np.arccos(np.clip((0.5 * ((r - g) + (r - b))) / denominator, -1.0, 1.0))
-    hue = np.where(b <= g, theta, 2.0 * np.pi - theta)
-    output = np.dstack((
-        np.clip(hue / (2.0 * np.pi) * 255.0, 0, 255),
-        np.clip(saturation * 255.0, 0, 255),
-        np.clip(intensity * 255.0, 0, 255),
-    )).astype(np.uint8)
-elif target == "ycbcr":
-    y, cr, cb = cv2.split(cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb))
-    output = cv2.merge((y, cb, cr))
-else:
-    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-    r, g, b = cv2.split(rgb)
-    k = 1.0 - np.maximum(np.maximum(r, g), b)
-    denominator = np.where(1.0 - k < 1e-6, 1.0, 1.0 - k)
-    c = np.where(1.0 - k < 1e-6, 0.0, (1.0 - r - k) / denominator)
-    m = np.where(1.0 - k < 1e-6, 0.0, (1.0 - g - k) / denominator)
-    y = np.where(1.0 - k < 1e-6, 0.0, (1.0 - b - k) / denominator)
-    output = np.clip(np.dstack((c, m, y, k)) * 255.0, 0, 255).astype(np.uint8)
+target = {target!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _canais_extrair(p: dict[str, Any]) -> str:
+    channel_id = p["channel_id"]
+    corpo = _escolher(
+        {
+            "r": "output = img[:, :, 2]",
+            "g": "output = img[:, :, 1]",
+            "b": "output = img[:, :, 0]",
+            "h": "output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 0]",
+            "s": "output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]",
+            "v": "output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 2]",
+            "l": "output = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 0]",
+            "a": "output = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 1]",
+            "b_lab": "output = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 2]",
+            "y": "output = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 0]",
+            "cr": "output = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 1]",
+            "cb": "output = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 2]",
+        },
+        channel_id,
+        "channel_id",
+    )
     return f"""
-channel_id = {p["channel_id"]!r}
-if channel_id in {{"r", "g", "b"}}:
-    output = img[:, :, {{"r": 2, "g": 1, "b": 0}}[channel_id]]
-elif channel_id in {{"h", "s", "v"}}:
-    output = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, {{"h": 0, "s": 1, "v": 2}}[channel_id]]
-elif channel_id in {{"l", "a", "b_lab"}}:
-    output = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, {{"l": 0, "a": 1, "b_lab": 2}}[channel_id]]
-else:
-    ycrcb = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)
-    output = ycrcb[:, :, {{"y": 0, "cr": 1, "cb": 2}}[channel_id]]
+channel_id = {channel_id!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _filtros(p: dict[str, Any]) -> str:
-    return f"""
-filter_id = {p["filter_id"]!r}
-kernel_size = {p["kernel_size"]!r}
-sigma = {p["sigma"]!r}
-sigma2 = {p["sigma2"]!r}
-amount = {p["amount"]!r}
-d = {p["d"]!r}
-sigma_color = {p["sigma_color"]!r}
-sigma_space = {p["sigma_space"]!r}
-
+    filter_id = p["filter_id"]
+    kernel_size = p["kernel_size"]
+    sigma = p["sigma"]
+    sigma2 = p["sigma2"]
+    amount = p["amount"]
+    d = p["d"]
+    sigma_color = p["sigma_color"]
+    sigma_space = p["sigma_space"]
+    gaussian_helper = f"""
 def gaussian(source, deviation):
     if deviation == 0:
         return source.copy()
-    return cv2.GaussianBlur(source, (kernel_size, kernel_size), deviation)
-
+    return cv2.GaussianBlur(source, ({kernel_size!r}, {kernel_size!r}), deviation)
+"""
+    corpo = _escolher(
+        {
+            "mean": f"output = cv2.blur(img, ({kernel_size!r}, {kernel_size!r}))",
+            "weighted_mean": (
+                "output = img.copy()"
+                if sigma == 0
+                else f"""
+vector = cv2.getGaussianKernel({kernel_size!r}, {sigma!r})
+output = cv2.filter2D(img, -1, vector @ vector.T)"""
+            ),
+            "gaussian": gaussian_helper + f"output = gaussian(img, {sigma!r})",
+            "laplacian": f"""
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-if filter_id == "mean":
-    output = cv2.blur(img, (kernel_size, kernel_size))
-elif filter_id == "weighted_mean":
-    if sigma == 0:
-        output = img.copy()
-    else:
-        vector = cv2.getGaussianKernel(kernel_size, sigma)
-        output = cv2.filter2D(img, -1, vector @ vector.T)
-elif filter_id == "gaussian":
-    output = gaussian(img, sigma)
-elif filter_id == "laplacian":
-    output = cv2.convertScaleAbs(cv2.Laplacian(gray, cv2.CV_32F, ksize=kernel_size))
-elif filter_id in {{"sobel", "scharr"}}:
-    if filter_id == "sobel":
-        dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=kernel_size)
-        dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=kernel_size)
-    else:
-        dx = cv2.Scharr(gray, cv2.CV_32F, 1, 0)
-        dy = cv2.Scharr(gray, cv2.CV_32F, 0, 1)
-    output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))
-elif filter_id == "prewitt":
-    dx = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]]))
-    dy = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 1, 1], [0, 0, 0], [-1, -1, -1]]))
-    output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))
-elif filter_id == "roberts":
-    dx = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 0], [0, -1]]))
-    dy = cv2.filter2D(gray, cv2.CV_32F, np.array([[0, 1], [-1, 0]]))
-    output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))
-elif filter_id == "median":
-    output = cv2.medianBlur(img, kernel_size)
-elif filter_id in {{"max", "min", "midpoint"}}:
-    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
-    maximum = cv2.dilate(img, kernel)
-    minimum = cv2.erode(img, kernel)
-    output = maximum if filter_id == "max" else minimum
-    if filter_id == "midpoint":
-        output = ((maximum.astype(np.float32) + minimum.astype(np.float32)) / 2.0).astype(np.uint8)
-elif filter_id == "bilateral":
-    output = cv2.bilateralFilter(img, d, sigma_color, sigma_space)
-elif filter_id == "unsharp":
-    blurred = gaussian(img, sigma)
-    output = cv2.addWeighted(img, 1.0 + amount, blurred, -amount, 0)
-elif filter_id == "high_pass":
-    output = cv2.absdiff(img, gaussian(img, sigma))
-elif filter_id == "low_pass":
-    output = gaussian(img, sigma)
-elif filter_id == "dog":
-    a = gaussian(img.astype(np.float32), sigma)
-    b = gaussian(img.astype(np.float32), sigma2)
-    difference = np.abs(b - a)
-    output = cv2.normalize(difference, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
-else:
-    output = cv2.convertScaleAbs(
-        cv2.Laplacian(gaussian(gray, sigma), cv2.CV_32F, ksize=kernel_size)
+output = cv2.convertScaleAbs(cv2.Laplacian(gray, cv2.CV_32F, ksize={kernel_size!r}))""",
+            "sobel": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize={kernel_size!r})
+dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize={kernel_size!r})
+output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))""",
+            "scharr": """
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+dx = cv2.Scharr(gray, cv2.CV_32F, 1, 0)
+dy = cv2.Scharr(gray, cv2.CV_32F, 0, 1)
+output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))""",
+            "prewitt": """
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+dx = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]]))
+dy = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 1, 1], [0, 0, 0], [-1, -1, -1]]))
+output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))""",
+            "roberts": """
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+dx = cv2.filter2D(gray, cv2.CV_32F, np.array([[1, 0], [0, -1]]))
+dy = cv2.filter2D(gray, cv2.CV_32F, np.array([[0, 1], [-1, 0]]))
+output = cv2.convertScaleAbs(cv2.magnitude(dx, dy))""",
+            "median": f"output = cv2.medianBlur(img, {kernel_size!r})",
+            "max": f"""
+kernel = np.ones(({kernel_size!r}, {kernel_size!r}), dtype=np.uint8)
+output = cv2.dilate(img, kernel)""",
+            "min": f"""
+kernel = np.ones(({kernel_size!r}, {kernel_size!r}), dtype=np.uint8)
+output = cv2.erode(img, kernel)""",
+            "midpoint": f"""
+kernel = np.ones(({kernel_size!r}, {kernel_size!r}), dtype=np.uint8)
+maximum = cv2.dilate(img, kernel)
+minimum = cv2.erode(img, kernel)
+output = ((maximum.astype(np.float32) + minimum.astype(np.float32)) / 2.0).astype(np.uint8)""",
+            "bilateral": f"output = cv2.bilateralFilter(img, {d!r}, {sigma_color!r}, {sigma_space!r})",
+            "unsharp": gaussian_helper + f"""
+blurred = gaussian(img, {sigma!r})
+output = cv2.addWeighted(img, {1.0 + amount!r}, blurred, {-amount!r}, 0)""",
+            "high_pass": gaussian_helper + f"output = cv2.absdiff(img, gaussian(img, {sigma!r}))",
+            "low_pass": gaussian_helper + f"output = gaussian(img, {sigma!r})",
+            "dog": gaussian_helper + f"""
+a = gaussian(img.astype(np.float32), {sigma!r})
+b = gaussian(img.astype(np.float32), {sigma2!r})
+difference = np.abs(b - a)
+output = cv2.normalize(difference, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)""",
+            "log": gaussian_helper + f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = cv2.convertScaleAbs(
+    cv2.Laplacian(gaussian(gray, {sigma!r}), cv2.CV_32F, ksize={kernel_size!r})
+)""",
+        },
+        filter_id,
+        "filter_id",
     )
+    return f"""
+filter_id = {filter_id!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
@@ -192,67 +227,110 @@ def _bordas_classicas(p: dict[str, Any]) -> str:
 
 
 def _bordas_avancadas(p: dict[str, Any]) -> str:
-    return f"""
-method = {p["method"]!r}
-kernel_size = {p["kernel_size"]!r}
-sigma = {p["sigma"]!r}
-sigma2 = {p["sigma2"]!r}
-threshold1 = {p["threshold1"]!r}
-threshold2 = {p["threshold2"]!r}
+    method = p["method"]
+    kernel_size = p["kernel_size"]
+    sigma = p["sigma"]
+    sigma2 = p["sigma2"]
+    threshold1 = p["threshold1"]
+    threshold2 = p["threshold2"]
+    corpo = _escolher(
+        {
+            "canny": f"""
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-if method == "canny":
-    blurred = cv2.GaussianBlur(gray, (5, 5), 1.2)
-    output = cv2.Canny(blurred, threshold1, threshold2)
-elif method == "log":
-    blurred = gray.copy() if sigma == 0 else cv2.GaussianBlur(gray, (kernel_size, kernel_size), sigma)
-    output = cv2.convertScaleAbs(cv2.Laplacian(blurred, cv2.CV_32F, ksize=kernel_size))
-elif method == "dog":
-    a = gray.copy().astype(np.float32) if sigma == 0 else cv2.GaussianBlur(
-        gray.astype(np.float32), (kernel_size, kernel_size), sigma
+blurred = cv2.GaussianBlur(gray, (5, 5), 1.2)
+output = cv2.Canny(blurred, {threshold1!r}, {threshold2!r})""",
+            "log": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+blurred = gray.copy() if {sigma!r} == 0 else cv2.GaussianBlur(
+    gray, ({kernel_size!r}, {kernel_size!r}), {sigma!r}
+)
+output = cv2.convertScaleAbs(cv2.Laplacian(blurred, cv2.CV_32F, ksize={kernel_size!r}))""",
+            "dog": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+a = gray.copy().astype(np.float32) if {sigma!r} == 0 else cv2.GaussianBlur(
+    gray.astype(np.float32), ({kernel_size!r}, {kernel_size!r}), {sigma!r}
+)
+b = gray.copy().astype(np.float32) if {sigma2!r} == 0 else cv2.GaussianBlur(
+    gray.astype(np.float32), ({kernel_size!r}, {kernel_size!r}), {sigma2!r}
+)
+output = cv2.convertScaleAbs(b - a)""",
+            "zero_crossing": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+blurred = gray.copy() if {sigma!r} == 0 else cv2.GaussianBlur(
+    gray, ({kernel_size!r}, {kernel_size!r}), {sigma!r}
+)
+response = cv2.Laplacian(blurred, cv2.CV_32F, ksize={kernel_size!r})
+padded = np.pad(response, 1, mode="edge")
+center = padded[1:-1, 1:-1]
+crossings = np.zeros(center.shape, dtype=bool)
+for dy, dx in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]:
+    neighbor = padded[1 + dy:1 + dy + center.shape[0], 1 + dx:1 + dx + center.shape[1]]
+    crossings |= center * neighbor < 0
+output = crossings.astype(np.uint8) * 255""",
+        },
+        method,
+        "method",
     )
-    b = gray.copy().astype(np.float32) if sigma2 == 0 else cv2.GaussianBlur(
-        gray.astype(np.float32), (kernel_size, kernel_size), sigma2
-    )
-    output = cv2.convertScaleAbs(b - a)
-else:
-    blurred = gray.copy() if sigma == 0 else cv2.GaussianBlur(
-        gray, (kernel_size, kernel_size), sigma
-    )
-    response = cv2.Laplacian(blurred, cv2.CV_32F, ksize=kernel_size)
-    padded = np.pad(response, 1, mode="edge")
-    center = padded[1:-1, 1:-1]
-    crossings = np.zeros(center.shape, dtype=bool)
-    for dy, dx in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]:
-        neighbor = padded[1 + dy:1 + dy + center.shape[0], 1 + dx:1 + dx + center.shape[1]]
-        crossings |= center * neighbor < 0
-    output = crossings.astype(np.uint8) * 255
+    return f"""
+method = {method!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _limiar(p: dict[str, Any]) -> str:
-    return f"""
-method = {p["method"]!r}
-threshold = {p["threshold"]!r}
-max_value = {p["max_value"]!r}
-block_size = {p["block_size"]!r}
-c = {p["c"]!r}
+    method = p["method"]
+    threshold = p["threshold"]
+    max_value = p["max_value"]
+    block_size = p["block_size"]
+    c = p["c"]
+    corpo = _escolher(
+        {
+            "adaptive_mean": f"""
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-if method in {{"adaptive_mean", "adaptive_gaussian", "local"}}:
-    adaptive = cv2.ADAPTIVE_THRESH_GAUSSIAN_C if method == "adaptive_gaussian" else cv2.ADAPTIVE_THRESH_MEAN_C
-    output = cv2.adaptiveThreshold(gray, max_value, adaptive, cv2.THRESH_BINARY, block_size, c)
-else:
-    tipos = {{
-        "simple": cv2.THRESH_BINARY,
-        "binary": cv2.THRESH_BINARY,
-        "binary_inverse": cv2.THRESH_BINARY_INV,
-        "trunc": cv2.THRESH_TRUNC,
-        "to_zero": cv2.THRESH_TOZERO,
-        "to_zero_inverse": cv2.THRESH_TOZERO_INV,
-        "otsu": cv2.THRESH_BINARY + cv2.THRESH_OTSU,
-        "triangle": cv2.THRESH_BINARY + cv2.THRESH_TRIANGLE,
-    }}
-    used_threshold = 0 if method in {{"otsu", "triangle"}} else threshold
-    _, output = cv2.threshold(gray, used_threshold, max_value, tipos[method])
+output = cv2.adaptiveThreshold(
+    gray, {max_value!r}, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, {block_size!r}, {c!r}
+)""",
+            "adaptive_gaussian": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = cv2.adaptiveThreshold(
+    gray, {max_value!r}, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, {block_size!r}, {c!r}
+)""",
+            "local": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = cv2.adaptiveThreshold(
+    gray, {max_value!r}, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, {block_size!r}, {c!r}
+)""",
+            "simple": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_BINARY)""",
+            "binary": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_BINARY)""",
+            "binary_inverse": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_BINARY_INV)""",
+            "trunc": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_TRUNC)""",
+            "to_zero": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_TOZERO)""",
+            "to_zero_inverse": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_TOZERO_INV)""",
+            "otsu": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, 0, {max_value!r}, cv2.THRESH_BINARY + cv2.THRESH_OTSU)""",
+            "triangle": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+_, output = cv2.threshold(gray, 0, {max_value!r}, cv2.THRESH_BINARY + cv2.THRESH_TRIANGLE)""",
+        },
+        method,
+        "method",
+    )
+    return f"""
+method = {method!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
@@ -306,6 +384,42 @@ plt.show()
 """
 
 
+def _histograma_canal(p: dict[str, Any]) -> str:
+    channel_id = p["channel_id"]
+    serie = _escolher(
+        {
+            "r": "series = {'r': img[:, :, 2]}",
+            "g": "series = {'g': img[:, :, 1]}",
+            "b": "series = {'b': img[:, :, 0]}",
+            "h": "series = {'h': cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 0]}",
+            "s": "series = {'s': cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]}",
+            "v": "series = {'v': cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 2]}",
+            "l": "series = {'l': cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 0]}",
+            "a": "series = {'a': cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 1]}",
+            "b_lab": "series = {'b_lab': cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 2]}",
+            "y": "series = {'y': cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 0]}",
+            "cr": "series = {'cr': cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 1]}",
+            "cb": "series = {'cb': cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, 2]}",
+        },
+        channel_id,
+        "channel_id",
+    )
+    return f"""
+import matplotlib.pyplot as plt
+
+bins = {p["bins"]!r}
+channel_id = {channel_id!r}
+{serie}
+for nome, matrix in series.items():
+    counts, edges = np.histogram(matrix, bins=bins, range=(0, 256))
+    plt.plot(edges[:-1], counts, label=nome)
+plt.legend()
+plt.xlabel("Intensidade")
+plt.ylabel("Frequência")
+plt.show()
+"""
+
+
 def _histograma_2d(p: dict[str, Any]) -> str:
     return f"""
 import matplotlib.pyplot as plt
@@ -321,99 +435,154 @@ plt.show()
 
 
 def _histograma_transformar(p: dict[str, Any]) -> str:
-    return f"""
-transform_id = {p["transform_id"]!r}
+    transform_id = p["transform_id"]
+    corpo = _escolher(
+        {
+            "equalization": """
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-if transform_id == "equalization":
-    output = cv2.equalizeHist(gray)
-elif transform_id == "clahe":
-    output = cv2.createCLAHE(
-        clipLimit={p["clip_limit"]!r},
-        tileGridSize=({p["tile_grid_size"]!r}, {p["tile_grid_size"]!r}),
-    ).apply(gray)
-elif transform_id == "histogram_stretching":
-    low = np.percentile(gray, {p["lower_percentile"]!r})
-    high = np.percentile(gray, {p["upper_percentile"]!r})
-    output = gray.copy() if high <= low else np.clip(
-        (gray.astype(np.float32) - low) * (255.0 / (high - low)), 0, 255
-    ).astype(np.uint8)
-elif transform_id == "contrast_stretching":
-    output = cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)
-elif transform_id == "gamma":
-    output = np.clip((gray.astype(np.float32) / 255.0) ** {p["gamma"]!r} * 255.0, 0, 255).astype(np.uint8)
-elif transform_id == "log":
-    scaled = {p["gain"]!r} * np.log1p(gray.astype(np.float32))
-    output = np.clip(scaled / np.log1p(255.0) * 255.0, 0, 255).astype(np.uint8)
-else:
-    output = np.clip((gray.astype(np.float32) / 255.0) ** {p["power"]!r} * 255.0, 0, 255).astype(np.uint8)
+output = cv2.equalizeHist(gray)""",
+            "clahe": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = cv2.createCLAHE(
+    clipLimit={p["clip_limit"]!r},
+    tileGridSize=({p["tile_grid_size"]!r}, {p["tile_grid_size"]!r}),
+).apply(gray)""",
+            "histogram_stretching": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+low = np.percentile(gray, {p["lower_percentile"]!r})
+high = np.percentile(gray, {p["upper_percentile"]!r})
+output = gray.copy() if high <= low else np.clip(
+    (gray.astype(np.float32) - low) * (255.0 / (high - low)), 0, 255
+).astype(np.uint8)""",
+            "contrast_stretching": """
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)""",
+            "gamma": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = np.clip((gray.astype(np.float32) / 255.0) ** {p["gamma"]!r} * 255.0, 0, 255).astype(np.uint8)""",
+            "log": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+scaled = {p["gain"]!r} * np.log1p(gray.astype(np.float32))
+output = np.clip(scaled / np.log1p(255.0) * 255.0, 0, 255).astype(np.uint8)""",
+            "power_law": f"""
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+output = np.clip((gray.astype(np.float32) / 255.0) ** {p["power"]!r} * 255.0, 0, 255).astype(np.uint8)""",
+        },
+        transform_id,
+        "transform_id",
+    )
+    return f"""
+transform_id = {transform_id!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _morfologia(p: dict[str, Any]) -> str:
+    operation = p["operation"]
+    shape = _escolher(
+        {
+            "rect": "cv2.MORPH_RECT",
+            "ellipse": "cv2.MORPH_ELLIPSE",
+            "cross": "cv2.MORPH_CROSS",
+        },
+        p["kernel_shape"],
+        "kernel_shape",
+    )
+    kernel = f"cv2.getStructuringElement({shape}, ({p['kernel_size']!r}, {p['kernel_size']!r}))"
+    iterations = p["iterations"]
+    corpo = _escolher(
+        {
+            "erosion": f"""
+kernel = {kernel}
+output = cv2.erode(img, kernel, iterations={iterations!r})""",
+            "dilation": f"""
+kernel = {kernel}
+output = cv2.dilate(img, kernel, iterations={iterations!r})""",
+            "opening": f"""
+kernel = {kernel}
+output = cv2.morphologyEx(img, cv2.MORPH_OPEN, kernel, iterations={iterations!r})""",
+            "closing": f"""
+kernel = {kernel}
+output = cv2.morphologyEx(img, cv2.MORPH_CLOSE, kernel, iterations={iterations!r})""",
+            "morphological_gradient": f"""
+kernel = {kernel}
+output = cv2.morphologyEx(img, cv2.MORPH_GRADIENT, kernel, iterations={iterations!r})""",
+            "top_hat": f"""
+kernel = {kernel}
+output = cv2.morphologyEx(img, cv2.MORPH_TOPHAT, kernel, iterations={iterations!r})""",
+            "black_hat": f"""
+kernel = {kernel}
+output = cv2.morphologyEx(img, cv2.MORPH_BLACKHAT, kernel, iterations={iterations!r})""",
+        },
+        operation,
+        "operation",
+    )
     return f"""
-operation = {p["operation"]!r}
-shape = {{"rect": cv2.MORPH_RECT, "ellipse": cv2.MORPH_ELLIPSE, "cross": cv2.MORPH_CROSS}}[{p["kernel_shape"]!r}]
-kernel = cv2.getStructuringElement(shape, ({p["kernel_size"]!r}, {p["kernel_size"]!r}))
-iterations = {p["iterations"]!r}
-if operation == "erosion":
-    output = cv2.erode(img, kernel, iterations=iterations)
-elif operation == "dilation":
-    output = cv2.dilate(img, kernel, iterations=iterations)
-else:
-    op = {{
-        "opening": cv2.MORPH_OPEN,
-        "closing": cv2.MORPH_CLOSE,
-        "morphological_gradient": cv2.MORPH_GRADIENT,
-        "top_hat": cv2.MORPH_TOPHAT,
-        "black_hat": cv2.MORPH_BLACKHAT,
-    }}[operation]
-    output = cv2.morphologyEx(img, op, kernel, iterations=iterations)
+operation = {operation!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _transformacao(p: dict[str, Any]) -> str:
-    return f"""
-transform_id = {p["transform_id"]!r}
+    transform_id = p["transform_id"]
+    interpolation = _escolher(
+        {
+            "nearest": "cv2.INTER_NEAREST",
+            "bilinear": "cv2.INTER_LINEAR",
+            "bicubic": "cv2.INTER_CUBIC",
+            "lanczos": "cv2.INTER_LANCZOS4",
+        },
+        p["interpolation"],
+        "interpolation",
+    )
+    corpo = _escolher(
+        {
+            "translate": f"""
 height, width = img.shape[:2]
-interpolation = {{
-    "nearest": cv2.INTER_NEAREST,
-    "bilinear": cv2.INTER_LINEAR,
-    "bicubic": cv2.INTER_CUBIC,
-    "lanczos": cv2.INTER_LANCZOS4,
-}}[{p["interpolation"]!r}]
-if transform_id == "translate":
-    matrix = np.float32([[1, 0, {p["tx"]!r}], [0, 1, {p["ty"]!r}]])
-    output = cv2.warpAffine(img, matrix, (width, height), flags=interpolation)
-elif transform_id == "rotate":
-    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), {p["angle"]!r}, 1.0)
-    output = cv2.warpAffine(img, matrix, (width, height), flags=interpolation)
-elif transform_id == "scale":
-    sx, sy = {p["scale_x"]!r}, {p["scale_y"]!r}
-    matrix = np.float32([[sx, 0, (1 - sx) * width / 2], [0, sy, (1 - sy) * height / 2]])
-    output = cv2.warpAffine(img, matrix, (width, height), flags=interpolation)
-elif transform_id == "reflect":
-    output = cv2.flip(img, {{"x": 0, "y": 1, "both": -1}}[{p["reflect_axis"]!r}])
-elif transform_id == "shear":
-    matrix = np.float32([[1, {p["shear_x"]!r}, 0], [{p["shear_y"]!r}, 1, 0]])
-    output = cv2.warpAffine(img, matrix, (width, height), flags=interpolation)
-elif transform_id == "affine":
-    matrix = np.float32([
-        [{p["affine_a00"]!r}, {p["affine_a01"]!r}, {p["affine_a02"]!r}],
-        [{p["affine_a10"]!r}, {p["affine_a11"]!r}, {p["affine_a12"]!r}],
-    ])
-    output = cv2.warpAffine(img, matrix, (width, height), flags=interpolation)
-else:
-    matrix = np.float32([
-        [{p["perspective_p00"]!r}, {p["perspective_p01"]!r}, {p["perspective_p02"]!r}],
-        [{p["perspective_p10"]!r}, {p["perspective_p11"]!r}, {p["perspective_p12"]!r}],
-        [{p["perspective_p20"]!r}, {p["perspective_p21"]!r}, {p["perspective_p22"]!r}],
-    ])
-    output = cv2.warpPerspective(img, matrix, (width, height), flags=interpolation)
+matrix = np.float32([[1, 0, {p["tx"]!r}], [0, 1, {p["ty"]!r}]])
+output = cv2.warpAffine(img, matrix, (width, height), flags={interpolation})""",
+            "rotate": f"""
+height, width = img.shape[:2]
+matrix = cv2.getRotationMatrix2D((width / 2, height / 2), {p["angle"]!r}, 1.0)
+output = cv2.warpAffine(img, matrix, (width, height), flags={interpolation})""",
+            "scale": f"""
+height, width = img.shape[:2]
+sx, sy = {p["scale_x"]!r}, {p["scale_y"]!r}
+matrix = np.float32([[sx, 0, (1 - sx) * width / 2], [0, sy, (1 - sy) * height / 2]])
+output = cv2.warpAffine(img, matrix, (width, height), flags={interpolation})""",
+            "reflect": f"""
+axis = {{"x": 0, "y": 1, "both": -1}}[{p["reflect_axis"]!r}]
+output = cv2.flip(img, axis)""",
+            "shear": f"""
+height, width = img.shape[:2]
+matrix = np.float32([[1, {p["shear_x"]!r}, 0], [{p["shear_y"]!r}, 1, 0]])
+output = cv2.warpAffine(img, matrix, (width, height), flags={interpolation})""",
+            "affine": f"""
+height, width = img.shape[:2]
+matrix = np.float32([
+    [{p["affine_a00"]!r}, {p["affine_a01"]!r}, {p["affine_a02"]!r}],
+    [{p["affine_a10"]!r}, {p["affine_a11"]!r}, {p["affine_a12"]!r}],
+])
+output = cv2.warpAffine(img, matrix, (width, height), flags={interpolation})""",
+            "perspective": f"""
+height, width = img.shape[:2]
+matrix = np.float32([
+    [{p["perspective_p00"]!r}, {p["perspective_p01"]!r}, {p["perspective_p02"]!r}],
+    [{p["perspective_p10"]!r}, {p["perspective_p11"]!r}, {p["perspective_p12"]!r}],
+    [{p["perspective_p20"]!r}, {p["perspective_p21"]!r}, {p["perspective_p22"]!r}],
+])
+output = cv2.warpPerspective(img, matrix, (width, height), flags={interpolation})""",
+        },
+        transform_id,
+        "transform_id",
+    )
+    return f"""
+transform_id = {transform_id!r}
+{corpo}
 {_mostrar_imagem()}"""
 
 
 def _contornos(p: dict[str, Any], operacao: str) -> str:
-    corpo = ""
     if operacao == "aproximar":
         corpo = f"""
 epsilon_ratio = {p["epsilon_ratio"]!r}
@@ -439,19 +608,25 @@ print(metrics)"""
     else:
         corpo = """
 print([{"index": i, "points": c.reshape(-1, 2).tolist()} for i, c in enumerate(contours)])"""
+    retrieval = _escolher(
+        {
+            "contours": "cv2.RETR_LIST",
+            "external": "cv2.RETR_EXTERNAL",
+            "internal": "cv2.RETR_CCOMP",
+            "hierarchical": "cv2.RETR_TREE",
+        },
+        p["mode"],
+        "mode",
+    )
+    filtrar_internos = """
+contours = [c for i, c in enumerate(contours) if hierarchy is not None and hierarchy[0][i][3] != -1]
+""" if p["mode"] == "internal" else ""
     return f"""
 mode = {p["mode"]!r}
-retrieval = {{
-    "contours": cv2.RETR_LIST,
-    "external": cv2.RETR_EXTERNAL,
-    "internal": cv2.RETR_CCOMP,
-    "hierarchical": cv2.RETR_TREE,
-}}[mode]
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-contours, hierarchy = cv2.findContours(binary, retrieval, cv2.CHAIN_APPROX_SIMPLE)
-if mode == "internal" and hierarchy is not None:
-    contours = [c for i, c in enumerate(contours) if hierarchy[0][i][3] != -1]
+contours, hierarchy = cv2.findContours(binary, {retrieval}, cv2.CHAIN_APPROX_SIMPLE)
+{filtrar_internos}
 visualization = img.copy()
 cv2.drawContours(visualization, contours, -1, (0, 255, 0), 2)
 cv2_imshow(visualization)
@@ -460,8 +635,6 @@ cv2_imshow(visualization)
 
 
 def _segmentacao_limiar(p: dict[str, Any]) -> str:
-    parametros = dict(p)
-    parametros.pop("method", None)
     return _limiar(p)
 
 
@@ -598,7 +771,7 @@ _GERADORES = {
     "limiarizacao-aplicar": _limiar,
     "histograma-intensidade": lambda p: _histograma(p, "intensidade"),
     "histograma-rgb": lambda p: _histograma(p, "rgb"),
-    "histograma-canal": lambda p: _histograma(p, "canal"),
+    "histograma-canal": _histograma_canal,
     "histograma-normalizado": lambda p: _histograma(p, "normalizado"),
     "histograma-cumulativo": lambda p: _histograma(p, "cumulativo"),
     "histograma-hsv": lambda p: _histograma(p, "hsv"),

@@ -20,14 +20,12 @@ def _build_gradient_png(width: int = 120, height: int = 80) -> bytes:
 @pytest.mark.parametrize(
     "query",
     [
-        "method=simple",
         "method=binary",
         "method=binary_inverse",
         "method=otsu",
         "method=triangle",
         "method=adaptive_mean&block_size=11&c=2",
         "method=adaptive_gaussian&block_size=11&c=2",
-        "method=local&block_size=11&c=2",
     ],
 )
 def test_segmentation_threshold_methods_return_binary_png(query: str):
@@ -55,7 +53,7 @@ def test_segmentation_threshold_rejects_invalid_method():
     assert response.status_code == 400
     assert (
         response.json()["detail"]
-        == "method must be one of: adaptive_gaussian, adaptive_mean, binary, binary_inverse, local, otsu, simple, triangle"
+        == "method must be one of: adaptive_gaussian, adaptive_mean, binary, binary_inverse, otsu, triangle"
     )
 
 

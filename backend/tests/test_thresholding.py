@@ -25,7 +25,7 @@ def _decode_response_png(content: bytes) -> np.ndarray:
 
 @pytest.mark.parametrize(
     "method",
-    ["simple", "binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian", "local"],
+    ["binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian"],
 )
 def test_thresholding_binary_output_methods_return_binary_values(method: str):
     payload = _build_gradient_png(width=120, height=80)

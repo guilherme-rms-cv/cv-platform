@@ -2049,25 +2049,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             parametros={
                 "iterations": _parametro_int("Iterações", "Iterações do GrabCut", 5, 1, 20),
                 "rect_x": _com_ajuda(
-                    _parametro_int("Rect x", "x do retângulo", 0, 0, 200),
+                    _parametro_int("Rect x", "x do retângulo", 0, 0, None),
                     "Define a posição horizontal da região inicial. Deixe todos os valores do retângulo em zero para usar o centro.",
                     "Sets the initial region's horizontal position. Leave all rectangle values at zero to use the center.",
                     "Define la posición horizontal inicial. Deje todos los valores del rectángulo en cero para usar el centro.",
                 ),
                 "rect_y": _com_ajuda(
-                    _parametro_int("Rect y", "y do retângulo", 0, 0, 200),
+                    _parametro_int("Rect y", "y do retângulo", 0, 0, None),
                     "Define a posição vertical da região inicial. O retângulo deve conter o objeto de interesse.",
                     "Sets the initial region's vertical position. The rectangle should contain the object of interest.",
                     "Define la posición vertical inicial. El rectángulo debe contener el objeto de interés.",
                 ),
                 "rect_w": _com_ajuda(
-                    _parametro_int("Rect w", "largura do retângulo", 0, 0, 200),
+                    _parametro_int("Rect w", "largura do retângulo", 0, 0, None),
                     "Define a largura da região inicial. Um retângulo muito amplo inclui mais fundo.",
                     "Sets the initial region width. A very wide rectangle includes more background.",
                     "Define el ancho de la región inicial. Un rectángulo muy ancho incluye más fondo.",
                 ),
                 "rect_h": _com_ajuda(
-                    _parametro_int("Rect h", "altura do retângulo", 0, 0, 200),
+                    _parametro_int("Rect h", "altura do retângulo", 0, 0, None),
                     "Define a altura da região inicial. Um retângulo muito alto inclui mais fundo.",
                     "Sets the initial region height. A very tall rectangle includes more background.",
                     "Define el alto de la región inicial. Un rectángulo muy alto incluye más fondo.",

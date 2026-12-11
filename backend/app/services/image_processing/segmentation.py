@@ -6,14 +6,12 @@ from app.services.image_processing.thresholding import apply_threshold_from_byte
 
 
 _SUPPORTED_THRESHOLD_SEGMENTATION_METHODS = {
-    "simple",
     "binary",
     "binary_inverse",
     "otsu",
     "triangle",
     "adaptive_mean",
     "adaptive_gaussian",
-    "local",
 }
 
 
@@ -29,7 +27,7 @@ def apply_threshold_segmentation_from_bytes(
     if method_key not in _SUPPORTED_THRESHOLD_SEGMENTATION_METHODS:
         raise ValueError(
             "method must be one of: adaptive_gaussian, adaptive_mean, binary, binary_inverse, "
-            "local, otsu, simple, triangle"
+            "otsu, triangle"
         )
 
     return apply_threshold_from_bytes(

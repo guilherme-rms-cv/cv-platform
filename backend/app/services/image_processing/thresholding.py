@@ -4,7 +4,6 @@ from app.services.image_processing.io_utils import decode_image, encode_png, val
 
 
 _SUPPORTED_METHODS = {
-    "simple",
     "binary",
     "binary_inverse",
     "trunc",
@@ -14,18 +13,15 @@ _SUPPORTED_METHODS = {
     "triangle",
     "adaptive_mean",
     "adaptive_gaussian",
-    "local",
 }
 
 _BINARY_OUTPUT_METHODS = {
-    "simple",
     "binary",
     "binary_inverse",
     "otsu",
     "triangle",
     "adaptive_mean",
     "adaptive_gaussian",
-    "local",
 }
 
 
@@ -57,7 +53,7 @@ def apply_threshold_from_bytes(
 
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-    if method_key in {"adaptive_mean", "adaptive_gaussian", "local"}:
+    if method_key in {"adaptive_mean", "adaptive_gaussian"}:
         if block_size < 3 or block_size % 2 == 0:
             raise ValueError("block_size must be an odd integer greater than or equal to 3")
         adaptive_method = (
@@ -76,7 +72,6 @@ def apply_threshold_from_bytes(
         return encode_png(output)
 
     threshold_type_map = {
-        "simple": cv2.THRESH_BINARY,
         "binary": cv2.THRESH_BINARY,
         "binary_inverse": cv2.THRESH_BINARY_INV,
         "trunc": cv2.THRESH_TRUNC,

@@ -295,14 +295,6 @@ gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 output = cv2.adaptiveThreshold(
     gray, {max_value!r}, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, {block_size!r}, {c!r}
 )""",
-            "local": f"""
-gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-output = cv2.adaptiveThreshold(
-    gray, {max_value!r}, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, {block_size!r}, {c!r}
-)""",
-            "simple": f"""
-gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-_, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_BINARY)""",
             "binary": f"""
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 _, output = cv2.threshold(gray, {threshold!r}, {max_value!r}, cv2.THRESH_BINARY)""",

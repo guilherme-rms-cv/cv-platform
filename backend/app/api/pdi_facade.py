@@ -1135,7 +1135,6 @@ TECNICAS: dict[str, TecnicaDef] = {
                         "Método de limiarização",
                         "binary",
                         [
-                        "simple",
                         "binary",
                         "binary_inverse",
                         "trunc",
@@ -1145,7 +1144,6 @@ TECNICAS: dict[str, TecnicaDef] = {
                         "triangle",
                         "adaptive_mean",
                         "adaptive_gaussian",
-                        "local",
                         ],
                     ),
                     "Escolha como o limite será aplicado. Métodos globais usam um único limiar; adaptativos calculam limiares locais.",
@@ -1876,7 +1874,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "method": _com_ajuda(
-                    _parametro_enum("Método", "Método de segmentação", "binary", ["simple", "binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian", "local"]),
+                    _parametro_enum("Método", "Método de segmentação", "binary", ["binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian"]),
                     "Escolha o cálculo do limiar. Otsu e Triangle estimam valores globais; os métodos adaptativos usam vizinhanças.",
                     "Choose how the threshold is calculated. Otsu and Triangle estimate global values; adaptive methods use neighborhoods.",
                     "Elija cómo se calcula el umbral. Otsu y Triangle estiman valores globales; los adaptativos usan vecindarios.",

@@ -144,3 +144,56 @@ def test_codigo_atomico_em_todas_as_abas_pdi() -> None:
 
     for tecnica, parametros, obrigatorios, proibidos in casos:
         _assert_codigo_atomico(tecnica, parametros, obrigatorios, proibidos)
+
+
+def test_codigo_gerado_preserva_parametros_de_alta_prioridade() -> None:
+    cb = codigo_python("canais-extrair", {"channel_id": "cb"})
+    cr = codigo_python("canais-extrair", {"channel_id": "cr"})
+    assert "COLOR_BGR2YCrCb)[:, :, 2]" in cb
+    assert "COLOR_BGR2YCrCb)[:, :, 1]" in cr
+
+    hue = codigo_python("histograma-canal", {"channel_id": "h", "bins": 64})
+    assert "range=(0, 180)" in hue
+    hsv = codigo_python("histograma-hsv", {"bins": 64})
+    assert 'faixas = {"H": (0, 180), "S": (0, 256), "V": (0, 256)}' in hsv
+
+    watershed = codigo_python(
+        "segmentacao-watershed",
+        {"marker_count": 5, "kernel_size": 5, "threshold": 127.0},
+    )
+    assert "if markers.max() < marker_count:" in watershed
+    assert "for index in range(marker_count):" in watershed
+
+    parametros = {
+        "iterations": 120,
+        "points_count": 120,
+        "smooth_sigma": 1.2,
+        "alpha": 0.1,
+        "beta": 0.2,
+        "edge_weight": 1.5,
+        "step": 0.25,
+        "init_cx": 0.0,
+        "init_cy": 10.0,
+        "init_radius": 0.0,
+    }
+    snakes = codigo_python("segmentacao-snakes", parametros)
+    assert "if False else 0.0" in snakes
+    assert "if False else 10.0" in snakes
+    assert "if False else 0.0" in snakes
+
+    level_set = codigo_python(
+        "segmentacao-level-set",
+        {
+            "iterations": 180,
+            "smooth_sigma": 1.0,
+            "time_step": 0.2,
+            "curvature_weight": 0.25,
+            "lambda_in": 1.0,
+            "lambda_out": 1.0,
+            "init_cx": 0.0,
+            "init_cy": 10.0,
+            "init_radius": 0.0,
+        },
+    )
+    assert "if False else 0.0" in level_set
+    assert "if False else 10.0" in level_set

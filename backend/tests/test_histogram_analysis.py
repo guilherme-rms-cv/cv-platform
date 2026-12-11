@@ -70,6 +70,13 @@ def test_histogram_channel_and_invalid_channel_id():
     assert invalid.status_code == 400
     assert "channel_id must be one of:" in invalid.json()["detail"]
 
+    hue = client.post(
+        "/api/v1/image-processing/histogram/channel?channel_id=h&bins=64",
+        files={"file": ("sample.png", payload, "image/png")},
+    )
+    assert hue.status_code == 200
+    assert hue.json()["bins"][-1] == 180
+
 
 def test_histogram_normalized_sum_is_one():
     payload = _build_gradient_png()
@@ -110,6 +117,9 @@ def test_histogram_hsv_sums_and_2d_shape():
     assert hsv_response.status_code == 200
     hsv_body = hsv_response.json()
     assert hsv_body["type"] == "hsv"
+    assert hsv_body["bins_by_channel"]["h"][-1] == 180
+    assert hsv_body["bins_by_channel"]["s"][-1] == 256
+    assert hsv_body["bins_by_channel"]["v"][-1] == 256
     for channel in ("h", "s", "v"):
         values = hsv_body["channels"][channel]
         assert len(values) == 64

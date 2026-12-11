@@ -103,6 +103,29 @@ def test_edge_detectors_are_not_duplicated_in_filters_catalog():
     assert filtros_classicos <= bordas
 
 
+def test_geometric_matrix_coefficients_have_distinct_help_in_each_language():
+    response = client.get('/api/v1/techniques')
+    assert response.status_code == 200
+    transformacao = next(
+        item
+        for item in response.json()["transformacoes"]
+        if item["id"] == "transformacao-geometrica"
+    )
+    coeficientes = {
+        nome: parametro["textos"]
+        for nome, parametro in transformacao["parametros"].items()
+        if nome.startswith(("affine_", "perspective_"))
+    }
+
+    assert len(coeficientes) == 15
+    for idioma in ("pt", "en", "es"):
+        ajudas = [textos[idioma]["ajuda"] for textos in coeficientes.values()]
+        assert all(ajudas)
+        assert len(set(ajudas)) == len(ajudas)
+        assert "Matriz afim" not in ajudas
+        assert "Matriz perspectiva" not in ajudas
+
+
 def test_facade_cors_allows_vite_origin():
     response = client.options(
         '/api/v1/abas',

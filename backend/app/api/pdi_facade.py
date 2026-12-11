@@ -339,6 +339,24 @@ def _parametro_int(nome: str, ajuda: str, padrao: int, minimo: int | None = None
     )
 
 
+def _parametro_coeficiente(
+    nome: str,
+    padrao: float,
+    ajuda_pt: str,
+    ajuda_en: str,
+    ajuda_es: str,
+) -> Parametro:
+    return Parametro(
+        tipo="float",
+        padrao=padrao,
+        textos={
+            "pt": TextosParametro(nome=nome, ajuda=ajuda_pt),
+            "en": TextosParametro(nome=nome, ajuda=ajuda_en),
+            "es": TextosParametro(nome=nome, ajuda=ajuda_es),
+        },
+    )
+
+
 def _parametro_float(
     nome: str,
     ajuda: str,
@@ -1430,21 +1448,96 @@ TECNICAS: dict[str, TecnicaDef] = {
                 "reflect_axis": _parametro_enum("Eixo", "Eixo de reflexão", "x", ["x", "y", "both"]),
                 "shear_x": _parametro_float("Shear x", "Cisalhamento x", 0.0, -2.0, 2.0, 0.01),
                 "shear_y": _parametro_float("Shear y", "Cisalhamento y", 0.0, -2.0, 2.0, 0.01),
-                "affine_a00": _parametro_float("a00", "Matriz afim", 1.0),
-                "affine_a01": _parametro_float("a01", "Matriz afim", 0.0),
-                "affine_a02": _parametro_float("a02", "Matriz afim", 0.0),
-                "affine_a10": _parametro_float("a10", "Matriz afim", 0.0),
-                "affine_a11": _parametro_float("a11", "Matriz afim", 1.0),
-                "affine_a12": _parametro_float("a12", "Matriz afim", 0.0),
-                "perspective_p00": _parametro_float("p00", "Matriz perspectiva", 1.0),
-                "perspective_p01": _parametro_float("p01", "Matriz perspectiva", 0.0),
-                "perspective_p02": _parametro_float("p02", "Matriz perspectiva", 0.0),
-                "perspective_p10": _parametro_float("p10", "Matriz perspectiva", 0.0),
-                "perspective_p11": _parametro_float("p11", "Matriz perspectiva", 1.0),
-                "perspective_p12": _parametro_float("p12", "Matriz perspectiva", 0.0),
-                "perspective_p20": _parametro_float("p20", "Matriz perspectiva", 0.0),
-                "perspective_p21": _parametro_float("p21", "Matriz perspectiva", 0.0),
-                "perspective_p22": _parametro_float("p22", "Matriz perspectiva", 1.0),
+                "affine_a00": _parametro_coeficiente(
+                    "a00", 1.0,
+                    "Multiplica x na nova coordenada horizontal x'.",
+                    "Multiplies x in the new horizontal coordinate x'.",
+                    "Multiplica x en la nueva coordenada horizontal x'.",
+                ),
+                "affine_a01": _parametro_coeficiente(
+                    "a01", 0.0,
+                    "Controla a influência de y sobre x'; produz cisalhamento horizontal.",
+                    "Controls how y affects x'; it produces horizontal shear.",
+                    "Controla la influencia de y sobre x'; produce cizallamiento horizontal.",
+                ),
+                "affine_a02": _parametro_coeficiente(
+                    "a02", 0.0,
+                    "Soma um deslocamento horizontal à imagem.",
+                    "Adds a horizontal displacement to the image.",
+                    "Suma un desplazamiento horizontal a la imagen.",
+                ),
+                "affine_a10": _parametro_coeficiente(
+                    "a10", 0.0,
+                    "Controla a influência de x sobre y'; produz cisalhamento vertical.",
+                    "Controls how x affects y'; it produces vertical shear.",
+                    "Controla la influencia de x sobre y'; produce cizallamiento vertical.",
+                ),
+                "affine_a11": _parametro_coeficiente(
+                    "a11", 1.0,
+                    "Multiplica y na nova coordenada vertical y'.",
+                    "Multiplies y in the new vertical coordinate y'.",
+                    "Multiplica y en la nueva coordenada vertical y'.",
+                ),
+                "affine_a12": _parametro_coeficiente(
+                    "a12", 0.0,
+                    "Soma um deslocamento vertical à imagem.",
+                    "Adds a vertical displacement to the image.",
+                    "Suma un desplazamiento vertical a la imagen.",
+                ),
+                "perspective_p00": _parametro_coeficiente(
+                    "p00", 1.0,
+                    "Pondera x no numerador da coordenada x'.",
+                    "Weights x in the numerator of coordinate x'.",
+                    "Pondera x en el numerador de la coordenada x'.",
+                ),
+                "perspective_p01": _parametro_coeficiente(
+                    "p01", 0.0,
+                    "Pondera y no numerador da coordenada x'.",
+                    "Weights y in the numerator of coordinate x'.",
+                    "Pondera y en el numerador de la coordenada x'.",
+                ),
+                "perspective_p02": _parametro_coeficiente(
+                    "p02", 0.0,
+                    "Soma uma parcela constante ao numerador de x'.",
+                    "Adds a constant term to the numerator of x'.",
+                    "Suma un término constante al numerador de x'.",
+                ),
+                "perspective_p10": _parametro_coeficiente(
+                    "p10", 0.0,
+                    "Pondera x no numerador da coordenada y'.",
+                    "Weights x in the numerator of coordinate y'.",
+                    "Pondera x en el numerador de la coordenada y'.",
+                ),
+                "perspective_p11": _parametro_coeficiente(
+                    "p11", 1.0,
+                    "Pondera y no numerador da coordenada y'.",
+                    "Weights y in the numerator of coordinate y'.",
+                    "Pondera y en el numerador de la coordenada y'.",
+                ),
+                "perspective_p12": _parametro_coeficiente(
+                    "p12", 0.0,
+                    "Soma uma parcela constante ao numerador de y'.",
+                    "Adds a constant term to the numerator of y'.",
+                    "Suma un término constante al numerador de y'.",
+                ),
+                "perspective_p20": _parametro_coeficiente(
+                    "p20", 0.0,
+                    "Faz o divisor variar com x e cria deformação perspectiva horizontal.",
+                    "Makes the divisor vary with x and creates horizontal perspective distortion.",
+                    "Hace variar el divisor con x y crea distorsión de perspectiva horizontal.",
+                ),
+                "perspective_p21": _parametro_coeficiente(
+                    "p21", 0.0,
+                    "Faz o divisor variar com y e cria deformação perspectiva vertical.",
+                    "Makes the divisor vary with y and creates vertical perspective distortion.",
+                    "Hace variar el divisor con y y crea distorsión de perspectiva vertical.",
+                ),
+                "perspective_p22": _parametro_coeficiente(
+                    "p22", 1.0,
+                    "Define o termo constante do divisor; valores próximos de zero ampliam a perspectiva.",
+                    "Sets the divisor's constant term; values near zero amplify the perspective.",
+                    "Define el término constante del divisor; valores cercanos a cero amplifican la perspectiva.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_geometric_transform_from_bytes(image_bytes=img, **p))),

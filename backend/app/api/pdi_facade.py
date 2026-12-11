@@ -156,7 +156,7 @@ TRADUCOES_PT_EN_ES: dict[str, tuple[str, str]] = {
     "Segmentação por limiar global e adaptativo.": ("Global and adaptive threshold segmentation.", "Segmentación por umbral global y adaptativo."),
     "Segmentação por watershed.": ("Watershed segmentation.", "Segmentación por watershed."),
     "Segmentação por agrupamento.": ("Clustering segmentation.", "Segmentación por agrupamiento."),
-    "Segmentação iterativa com retângulo opcional.": ("Iterative segmentation with an optional rectangle.", "Segmentación iterativa con un rectángulo opcional."),
+    "GrabCut separa o objeto do fundo a partir de um retângulo inicial que deve cercar o objeto e incluir parte do fundo. Ajuste x, y, largura e altura para enquadrar o objeto inteiro, use Iterações de 1 a 10 e prefira fundos visualmente diferentes. Branco marca o objeto; preto, o fundo.": ("GrabCut separates the object from the background using an initial rectangle that should surround the object and include some background. Adjust x, y, width and height to frame the whole object, try 1 to 10 iterations and prefer a background visually different from the object. White marks the object; black, the background.", "GrabCut separa el objeto del fondo mediante un rectángulo inicial que debe rodear al objeto e incluir parte del fondo. Ajusta x, y, ancho y alto para encuadrar todo el objeto, prueba entre 1 y 10 iteraciones y prefiere fondos visualmente diferentes. El blanco marca el objeto; el negro, el fondo."),
     "Snakes": ("Snakes", "Contornos activos"),
     "Contorno ativo clássico.": ("Classical active contour.", "Contorno activo clásico."),
     "Segmentação por level set.": ("Level-set segmentation.", "Segmentación por conjunto de nivel."),
@@ -2021,7 +2021,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             id="segmentacao-grabcut",
             aba="segmentacao",
             familia="segmentacao",
-            textos=_textos("GrabCut", "Segmentação iterativa com retângulo opcional."),
+            textos=_textos("GrabCut", "GrabCut separa o objeto do fundo a partir de um retângulo inicial que deve cercar o objeto e incluir parte do fundo. Ajuste x, y, largura e altura para enquadrar o objeto inteiro, use Iterações de 1 a 10 e prefira fundos visualmente diferentes. Branco marca o objeto; preto, o fundo."),
             notacao=_notacao(
                 latex="E(L,\\theta)=U(L,\\theta,Z)+V(L,Z)",
                 legenda_pt=[

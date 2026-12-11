@@ -342,7 +342,8 @@ def _histograma(p: dict[str, Any], tipo: str) -> str:
     elif tipo == "hsv":
         corpo = """
 hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-series = {"H": hsv[:, :, 0], "S": hsv[:, :, 1], "V": hsv[:, :, 2]}"""
+series = {"H": hsv[:, :, 0], "S": hsv[:, :, 1], "V": hsv[:, :, 2]}
+faixas = {"H": (0, 180), "S": (0, 256), "V": (0, 256)}"""
     elif tipo == "normalizado":
         corpo = """
 series = {"Probabilidade": cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)}
@@ -363,15 +364,19 @@ elif channel_id in {{"l", "a", "b_lab"}}:
 else:
     matrix = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)[:, :, {{"y": 0, "cr": 1, "cb": 2}}[channel_id]]
 series = {{channel_id: matrix}}"""
+    if tipo == "hsv":
+        faixa = 'faixas[nome]'
+    else:
+        faixa = "(0, 256)"
     return f"""
 import matplotlib.pyplot as plt
 
 bins = {p["bins"]!r}
-normalizar = False
-acumular = False
+normalizar = {tipo == "normalizado"!r}
+acumular = {tipo == "cumulativo"!r}
 {corpo}
 for nome, matrix in series.items():
-    counts, edges = np.histogram(matrix, bins=bins, range=(0, 256))
+    counts, edges = np.histogram(matrix, bins=bins, range={faixa})
     if normalizar:
         counts = counts / max(counts.sum(), 1)
     if acumular:
@@ -404,6 +409,7 @@ def _histograma_canal(p: dict[str, Any]) -> str:
         channel_id,
         "channel_id",
     )
+    faixa = "(0, 180)" if channel_id == "h" else "(0, 256)"
     return f"""
 import matplotlib.pyplot as plt
 
@@ -411,7 +417,7 @@ bins = {p["bins"]!r}
 channel_id = {channel_id!r}
 {serie}
 for nome, matrix in series.items():
-    counts, edges = np.histogram(matrix, bins=bins, range=(0, 256))
+    counts, edges = np.histogram(matrix, bins=bins, range={faixa})
     plt.plot(edges[:-1], counts, label=nome)
 plt.legend()
 plt.xlabel("Intensidade")
@@ -640,6 +646,7 @@ def _segmentacao_limiar(p: dict[str, Any]) -> str:
 
 def _watershed(p: dict[str, Any]) -> str:
     return f"""
+marker_count = {p["marker_count"]!r}
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 blurred = cv2.GaussianBlur(gray, ({p["kernel_size"]!r}, {p["kernel_size"]!r}), 0)
 _, binary = cv2.threshold(blurred, {p["threshold"]!r}, 255, cv2.THRESH_BINARY)
@@ -652,6 +659,15 @@ unknown = cv2.subtract(binary, sure_fg)
 _, markers = cv2.connectedComponents(sure_fg)
 markers = markers.astype(np.int32) + 1
 markers[unknown == 255] = 0
+if markers.max() < marker_count:
+    seed_mask = np.zeros_like(gray, dtype=np.uint8)
+    for index in range(marker_count):
+        y = int((index + 0.5) * gray.shape[0] / marker_count)
+        x = int((index + 0.5) * gray.shape[1] / marker_count)
+        cv2.circle(seed_mask, (x, y), max(2, min(gray.shape) // 20), 255, -1)
+    _, seed_markers = cv2.connectedComponents(seed_mask)
+    markers = seed_markers.astype(np.int32) + 1
+    markers[unknown == 255] = 0
 cv2.watershed(cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR), markers)
 normalized = markers - markers.min()
 scale = max(1, markers.max() - markers.min())
@@ -692,11 +708,12 @@ output = np.where((mask == cv2.GC_BGD) | (mask == cv2.GC_PR_BGD), 0, 255).astype
 
 
 def _snakes(p: dict[str, Any]) -> str:
+    usar_padrao = all(p[name] == 0 for name in ("init_cx", "init_cy", "init_radius"))
     return f"""
 height, width = img.shape[:2]
-center_x = width / 2.0 if {p["init_cx"]!r} == 0 else {p["init_cx"]!r}
-center_y = height / 2.0 if {p["init_cy"]!r} == 0 else {p["init_cy"]!r}
-radius = 0.3 * min(width, height) if {p["init_radius"]!r} == 0 else {p["init_radius"]!r}
+center_x = width / 2.0 if {usar_padrao!r} else {p["init_cx"]!r}
+center_y = height / 2.0 if {usar_padrao!r} else {p["init_cy"]!r}
+radius = 0.3 * min(width, height) if {usar_padrao!r} else {p["init_radius"]!r}
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 if {p["smooth_sigma"]!r} > 0:
     gray = cv2.GaussianBlur(gray, (0, 0), {p["smooth_sigma"]!r})
@@ -730,11 +747,12 @@ cv2.fillPoly(output, [np.rint(contour).astype(np.int32)], 255)
 
 
 def _level_set(p: dict[str, Any]) -> str:
+    usar_padrao = all(p[name] == 0 for name in ("init_cx", "init_cy", "init_radius"))
     return f"""
 height, width = img.shape[:2]
-center_x = width / 2.0 if {p["init_cx"]!r} == 0 else {p["init_cx"]!r}
-center_y = height / 2.0 if {p["init_cy"]!r} == 0 else {p["init_cy"]!r}
-radius = 0.25 * min(width, height) if {p["init_radius"]!r} == 0 else {p["init_radius"]!r}
+center_x = width / 2.0 if {usar_padrao!r} else {p["init_cx"]!r}
+center_y = height / 2.0 if {usar_padrao!r} else {p["init_cy"]!r}
+radius = 0.25 * min(width, height) if {usar_padrao!r} else {p["init_radius"]!r}
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
 if {p["smooth_sigma"]!r} > 0:
     gray = cv2.GaussianBlur(gray, (0, 0), {p["smooth_sigma"]!r})

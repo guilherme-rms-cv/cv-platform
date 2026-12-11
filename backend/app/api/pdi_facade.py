@@ -375,6 +375,27 @@ def _parametro_float(
     )
 
 
+def _com_ajuda(
+    parametro: Parametro,
+    ajuda_pt: str,
+    ajuda_en: str,
+    ajuda_es: str,
+) -> Parametro:
+    parametro.textos["pt"].ajuda = ajuda_pt
+    parametro.textos["en"].ajuda = ajuda_en
+    parametro.textos["es"].ajuda = ajuda_es
+    return parametro
+
+
+def _parametro_bins() -> Parametro:
+    return _com_ajuda(
+        _parametro_int("Bins", "Quantidade de bins", 256, 2, 512),
+        "Agrupa níveis de intensidade para formar o histograma. Poucos bins escondem detalhes; muitos deixam o gráfico mais irregular.",
+        "Groups intensity levels into histogram bins. Few bins hide detail; many make the plot less smooth.",
+        "Agrupa niveles de intensidad en intervalos. Pocos ocultan detalle; muchos hacen el gráfico menos uniforme.",
+    )
+
+
 def _data_url_png(image_bytes: bytes) -> str:
     encoded = base64.b64encode(image_bytes).decode("ascii")
     return f"data:image/png;base64,{encoded}"
@@ -945,12 +966,42 @@ TECNICAS: dict[str, TecnicaDef] = {
                         "low_pass",
                     ],
                 ),
-                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
-                "sigma": _parametro_float("Sigma", "Desvio padrão", 1.2, 0.0, 20.0, 0.1),
-                "amount": _parametro_float("Amount", "Ganho do unsharp", 1.0, 0.0, 10.0, 0.1),
-                "d": _parametro_int("d", "Janela do bilateral", 5, 1, 21),
-                "sigma_color": _parametro_float("Sigma color", "Dispersão de cor", 75.0, 0.0, 255.0, 1.0),
-                "sigma_space": _parametro_float("Sigma space", "Dispersão espacial", 75.0, 0.0, 255.0, 1.0),
+                "kernel_size": _com_ajuda(
+                    _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                    "Define a vizinhança do filtro. Kernels maiores alteram áreas maiores e podem borrar mais detalhes.",
+                    "Sets the filter neighborhood. Larger kernels affect wider areas and may blur more detail.",
+                    "Define el vecindario del filtro. Núcleos mayores afectan áreas más grandes y pueden borrar más detalles.",
+                ),
+                "sigma": _com_ajuda(
+                    _parametro_float("Sigma", "Desvio padrão", 1.2, 0.0, 20.0, 0.1),
+                    "Controla a suavização gaussiana. Valores maiores suavizam mais; zero preserva a imagem.",
+                    "Controls Gaussian smoothing. Larger values smooth more; zero preserves the image.",
+                    "Controla el suavizado gaussiano. Valores mayores suavizan más; cero conserva la imagen.",
+                ),
+                "amount": _com_ajuda(
+                    _parametro_float("Amount", "Ganho do unsharp", 1.0, 0.0, 10.0, 0.1),
+                    "Define a intensidade do realce. Valores altos podem criar halos e ruído aparente.",
+                    "Sets the sharpening strength. High values may create halos and visible noise.",
+                    "Define la intensidad del realce. Valores altos pueden crear halos y ruido visible.",
+                ),
+                "d": _com_ajuda(
+                    _parametro_int("d", "Janela do bilateral", 5, 1, 21),
+                    "Define o diâmetro da vizinhança bilateral. Valores maiores suavizam uma área mais ampla.",
+                    "Sets the bilateral neighborhood diameter. Larger values smooth a wider area.",
+                    "Define el diámetro del vecindario bilateral. Valores mayores suavizan un área más amplia.",
+                ),
+                "sigma_color": _com_ajuda(
+                    _parametro_float("Sigma color", "Dispersão de cor", 75.0, 0.0, 255.0, 1.0),
+                    "Limita diferenças de cor entre vizinhos. Valores altos misturam cores menos semelhantes.",
+                    "Limits color differences between neighbors. High values mix less similar colors.",
+                    "Limita diferencias de color entre vecinos. Valores altos mezclan colores menos similares.",
+                ),
+                "sigma_space": _com_ajuda(
+                    _parametro_float("Sigma space", "Dispersão espacial", 75.0, 0.0, 255.0, 1.0),
+                    "Limita a distância de influência entre pixels. Valores altos alcançam vizinhos mais distantes.",
+                    "Limits the influence distance between pixels. High values reach more distant neighbors.",
+                    "Limita la distancia de influencia entre píxeles. Valores altos alcanzan vecinos más lejanos.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_filter_from_bytes(image_bytes=img, **p))),
@@ -987,7 +1038,12 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "method": _parametro_enum("Método", "Operador de borda", "sobel", ["roberts", "prewitt", "sobel", "scharr", "laplacian"]),
-                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                "kernel_size": _com_ajuda(
+                    _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                    "Define o suporte do operador de borda. Kernels maiores respondem a estruturas mais largas.",
+                    "Sets the edge operator support. Larger kernels respond to wider structures.",
+                    "Define el soporte del operador de bordes. Núcleos mayores responden a estructuras más anchas.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_classical_edges_from_bytes(img, **p))),
@@ -1027,11 +1083,36 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "method": _parametro_enum("Método", "Detector avançado", "canny", ["canny", "log", "dog", "zero_crossing"]),
-                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
-                "sigma": _parametro_float("Sigma", "Desvio padrão", 1.0, 0.0, 20.0, 0.1),
-                "sigma2": _parametro_float("Sigma 2", "Segundo sigma", 2.0, 0.0, 30.0, 0.1),
-                "threshold1": _parametro_float("Threshold 1", "Limiar inferior", 50.0, 0.0, 255.0, 1.0),
-                "threshold2": _parametro_float("Threshold 2", "Limiar superior", 150.0, 0.0, 255.0, 1.0),
+                "kernel_size": _com_ajuda(
+                    _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                    "Define a escala do filtro de suavização. Aumente para reduzir detalhes e ruído de pequena escala.",
+                    "Sets the smoothing filter scale. Increase it to reduce small-scale detail and noise.",
+                    "Define la escala del filtro de suavizado. Auméntela para reducir detalles y ruido pequeños.",
+                ),
+                "sigma": _com_ajuda(
+                    _parametro_float("Sigma", "Desvio padrão", 1.0, 0.0, 20.0, 0.1),
+                    "Controla a suavização inicial. Sigma maior favorece bordas de maior escala.",
+                    "Controls initial smoothing. Larger sigma favors larger-scale edges.",
+                    "Controla el suavizado inicial. Sigma mayor favorece bordes de mayor escala.",
+                ),
+                "sigma2": _com_ajuda(
+                    _parametro_float("Sigma 2", "Segundo sigma", 2.0, 0.0, 30.0, 0.1),
+                    "É a escala mais larga do DoG. Deve ser maior que sigma para produzir a diferença.",
+                    "It is the wider DoG scale. It must be larger than sigma to produce the difference.",
+                    "Es la escala más amplia de DoG. Debe ser mayor que sigma para producir la diferencia.",
+                ),
+                "threshold1": _com_ajuda(
+                    _parametro_float("Threshold 1", "Limiar inferior", 50.0, 0.0, 255.0, 1.0),
+                    "Baixa o mínimo para manter conexões entre bordas. Valores menores tendem a aceitar mais bordas fracas.",
+                    "Sets the minimum for connected edges. Lower values tend to accept more weak edges.",
+                    "Define el mínimo para bordes conectados. Valores menores suelen aceptar más bordes débiles.",
+                ),
+                "threshold2": _com_ajuda(
+                    _parametro_float("Threshold 2", "Limiar superior", 150.0, 0.0, 255.0, 1.0),
+                    "Marca bordas fortes do Canny. Valores maiores tornam o resultado mais seletivo.",
+                    "Marks strong Canny edges. Larger values make the result more selective.",
+                    "Marca bordes fuertes de Canny. Valores mayores vuelven el resultado más selectivo.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_advanced_edges_from_bytes(img, **p))),
@@ -1048,11 +1129,12 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Imagem],
             exemplos=["sintetico-formas"],
             parametros={
-                "method": _parametro_enum(
-                    "Método",
-                    "Método de limiarização",
-                    "binary",
-                    [
+                "method": _com_ajuda(
+                    _parametro_enum(
+                        "Método",
+                        "Método de limiarização",
+                        "binary",
+                        [
                         "simple",
                         "binary",
                         "binary_inverse",
@@ -1064,12 +1146,36 @@ TECNICAS: dict[str, TecnicaDef] = {
                         "adaptive_mean",
                         "adaptive_gaussian",
                         "local",
-                    ],
+                        ],
+                    ),
+                    "Escolha como o limite será aplicado. Métodos globais usam um único limiar; adaptativos calculam limiares locais.",
+                    "Choose how the threshold is applied. Global methods use one threshold; adaptive methods calculate local thresholds.",
+                    "Elija cómo se aplica el umbral. Los métodos globales usan uno; los adaptativos calculan umbrales locales.",
                 ),
-                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
-                "max_value": _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
-                "block_size": _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
-                "c": _parametro_float("C", "Constante da adaptação", 2.0, -255.0, 255.0, 0.1),
+                "threshold": _com_ajuda(
+                    _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                    "Separa pixels de acordo com sua intensidade. Valores altos exigem pixels mais claros para serem selecionados.",
+                    "Separates pixels by intensity. Higher values require brighter pixels to be selected.",
+                    "Separa píxeles según su intensidad. Valores altos exigen píxeles más claros para seleccionarlos.",
+                ),
+                "max_value": _com_ajuda(
+                    _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
+                    "É o valor atribuído aos pixels que passam no limiar. Em máscaras binárias, 255 representa branco.",
+                    "It is the value assigned to pixels that pass the threshold. In binary masks, 255 means white.",
+                    "Es el valor asignado a los píxeles que superan el umbral. En máscaras binarias, 255 representa blanco.",
+                ),
+                "block_size": _com_ajuda(
+                    _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
+                    "Define a vizinhança usada para estimar cada limiar local. Janelas grandes lidam melhor com variações lentas.",
+                    "Sets the neighborhood used to estimate each local threshold. Large windows handle slow variations better.",
+                    "Define el vecindario usado para estimar cada umbral local. Ventanas grandes manejan mejor variaciones lentas.",
+                ),
+                "c": _com_ajuda(
+                    _parametro_float("C", "Constante da adaptação", 2.0, -255.0, 255.0, 0.1),
+                    "É subtraída da média ou gaussiana local. Aumente para tornar o limiar mais rigoroso.",
+                    "It is subtracted from the local mean or Gaussian estimate. Increase it for a stricter threshold.",
+                    "Se resta de la media o estimación gaussiana local. Auméntela para un umbral más estricto.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_threshold_from_bytes(img, **p))),
@@ -1104,7 +1210,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
-            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+            parametros={"bins": _parametro_bins()},
         ),
         executar=lambda img, p: _histogram_outputs(histogram_intensity_from_bytes(img, p["bins"])),
     ),
@@ -1138,7 +1244,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
-            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+            parametros={"bins": _parametro_bins()},
         ),
         executar=lambda img, p: _histogram_outputs(histogram_rgb_from_bytes(img, p["bins"])),
     ),
@@ -1174,7 +1280,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-gradiente"],
             parametros={
                 "channel_id": _parametro_enum("Canal", "Canal para análise", "r", ["r", "g", "b", "h", "s", "v", "l", "a", "b_lab", "y", "cb", "cr"]),
-                "bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512),
+                "bins": _parametro_bins(),
             },
         ),
         executar=lambda img, p: _histogram_outputs(
@@ -1211,7 +1317,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
-            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+            parametros={"bins": _parametro_bins()},
         ),
         executar=lambda img, p: _histogram_outputs(histogram_normalized_from_bytes(img, p["bins"])),
     ),
@@ -1245,7 +1351,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
-            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+            parametros={"bins": _parametro_bins()},
         ),
         executar=lambda img, p: _histogram_outputs(histogram_cumulative_from_bytes(img, p["bins"])),
     ),
@@ -1279,7 +1385,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
-            parametros={"bins": _parametro_int("Bins", "Quantidade de bins", 256, 2, 512)},
+            parametros={"bins": _parametro_bins()},
         ),
         executar=lambda img, p: _histogram_outputs(histogram_hsv_from_bytes(img, p["bins"])),
     ),
@@ -1314,8 +1420,18 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Medidas, Tipo.Visualizacao],
             exemplos=["sintetico-gradiente"],
             parametros={
-                "h_bins": _parametro_int("H bins", "Bins de matiz", 32, 2, 180),
-                "s_bins": _parametro_int("S bins", "Bins de saturação", 32, 2, 256),
+                "h_bins": _com_ajuda(
+                    _parametro_int("H bins", "Bins de matiz", 32, 2, 180),
+                    "Agrupa os tons de cor no eixo horizontal. Mais bins distinguem matizes próximas.",
+                    "Groups color hues on the horizontal axis. More bins distinguish nearby hues.",
+                    "Agrupa tonos de color en el eje horizontal. Más intervalos distinguen matices cercanos.",
+                ),
+                "s_bins": _com_ajuda(
+                    _parametro_int("S bins", "Bins de saturação", 32, 2, 256),
+                    "Agrupa a intensidade da cor no eixo vertical. Mais bins preservam diferenças sutis de saturação.",
+                    "Groups color intensity on the vertical axis. More bins preserve subtle saturation differences.",
+                    "Agrupa la intensidad del color en el eje vertical. Más intervalos conservan diferencias sutiles de saturación.",
+                ),
             },
         ),
         executar=lambda img, p: _histogram_outputs(
@@ -1354,13 +1470,48 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-gradiente"],
             parametros={
                 "transform_id": _parametro_enum("Transformação", "Tipo de transformação", "equalization", ["equalization", "clahe", "histogram_stretching", "contrast_stretching", "gamma", "log", "power_law"]),
-                "gamma": _parametro_float("Gamma", "Gamma", 1.0, 0.01, 10.0, 0.01),
-                "power": _parametro_float("Power", "Expoente", 1.0, 0.01, 10.0, 0.01),
-                "gain": _parametro_float("Gain", "Ganho", 1.0, 0.01, 10.0, 0.01),
-                "clip_limit": _parametro_float("Clip limit", "CLAHE clip", 2.0, 0.01, 20.0, 0.1),
-                "tile_grid_size": _parametro_int("Tile", "Grade CLAHE", 8, 2, 64),
-                "lower_percentile": _parametro_float("Percentil inferior", "Percentil baixo", 2.0, 0.0, 100.0, 0.1),
-                "upper_percentile": _parametro_float("Percentil superior", "Percentil alto", 98.0, 0.0, 100.0, 0.1),
+                "gamma": _com_ajuda(
+                    _parametro_float("Gamma", "Gamma", 1.0, 0.01, 10.0, 0.01),
+                    "Realça tons escuros com valores abaixo de 1. Valores acima de 1 escurecem tons médios.",
+                    "Brightens dark tones below 1. Values above 1 darken midtones.",
+                    "Aclara tonos oscuros con valores menores que 1. Valores mayores que 1 oscurecen tonos medios.",
+                ),
+                "power": _com_ajuda(
+                    _parametro_float("Power", "Expoente", 1.0, 0.01, 10.0, 0.01),
+                    "Aplica uma potência à intensidade normalizada. Valores diferentes de 1 curvam o contraste.",
+                    "Applies a power to normalized intensity. Values other than 1 reshape contrast.",
+                    "Aplica una potencia a la intensidad normalizada. Valores distintos de 1 modifican el contraste.",
+                ),
+                "gain": _com_ajuda(
+                    _parametro_float("Gain", "Ganho", 1.0, 0.01, 10.0, 0.01),
+                    "Multiplica a transformação logarítmica. Um ganho maior expande tons claros e pode saturar o resultado.",
+                    "Multiplies the logarithmic transform. Higher gain expands bright tones and may saturate the result.",
+                    "Multiplica la transformación logarítmica. Una ganancia mayor expande tonos claros y puede saturar.",
+                ),
+                "clip_limit": _com_ajuda(
+                    _parametro_float("Clip limit", "CLAHE clip", 2.0, 0.01, 20.0, 0.1),
+                    "Limita o aumento de contraste em cada bloco. Valores altos reforçam mais ruído.",
+                    "Limits contrast growth in each tile. Higher values amplify more noise.",
+                    "Limita el aumento de contraste en cada bloque. Valores altos amplifican más ruido.",
+                ),
+                "tile_grid_size": _com_ajuda(
+                    _parametro_int("Tile", "Grade CLAHE", 8, 2, 64),
+                    "Divide a imagem em blocos locais. Blocos menores adaptam o contraste a regiões mais específicas.",
+                    "Divides the image into local tiles. Smaller tiles adapt contrast to more specific regions.",
+                    "Divide la imagen en bloques locales. Bloques menores adaptan el contraste a regiones más específicas.",
+                ),
+                "lower_percentile": _com_ajuda(
+                    _parametro_float("Percentil inferior", "Percentil baixo", 2.0, 0.0, 100.0, 0.1),
+                    "Ignora a fração mais escura ao medir a faixa. Aumente para reduzir a influência de sombras extremas.",
+                    "Ignores the darkest fraction when measuring the range. Increase it to reduce extreme shadows.",
+                    "Ignora la fracción más oscura al medir el rango. Auméntelo para reducir sombras extremas.",
+                ),
+                "upper_percentile": _com_ajuda(
+                    _parametro_float("Percentil superior", "Percentil alto", 98.0, 0.0, 100.0, 0.1),
+                    "Ignora a fração mais clara ao medir a faixa. Diminua para reduzir a influência de destaques extremos.",
+                    "Ignores the brightest fraction when measuring the range. Decrease it to reduce extreme highlights.",
+                    "Ignora la fracción más clara al medir el rango. Disminúyalo para reducir reflejos extremos.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_histogram_transform_from_bytes(image_bytes=img, **p))),
@@ -1399,9 +1550,24 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Imagem],
             exemplos=["sintetico-formas"],
             parametros={
-                "operation": _parametro_enum("Operação", "Operação morfológica", "erosion", ["erosion", "dilation", "opening", "closing", "morphological_gradient", "top_hat", "black_hat"]),
-                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
-                "kernel_shape": _parametro_enum("Shape", "Forma do kernel", "rect", ["rect", "ellipse", "cross"]),
+                "operation": _com_ajuda(
+                    _parametro_enum("Operação", "Operação morfológica", "erosion", ["erosion", "dilation", "opening", "closing", "morphological_gradient", "top_hat", "black_hat"]),
+                    "Escolha o efeito morfológico. Opening remove pontos claros; closing preenche lacunas; hats isolam detalhes.",
+                    "Choose the morphological effect. Opening removes bright points; closing fills gaps; hats isolate details.",
+                    "Elija el efecto morfológico. Apertura elimina puntos claros; cierre rellena huecos; hats aíslan detalles.",
+                ),
+                "kernel_size": _com_ajuda(
+                    _parametro_int("Kernel", "Tamanho ímpar >= 3", 3, 3, 31),
+                    "Define o tamanho do elemento estruturante. Kernels maiores alteram objetos e lacunas maiores.",
+                    "Sets the structuring element size. Larger kernels affect larger objects and gaps.",
+                    "Define el tamaño del elemento estructurante. Núcleos mayores afectan objetos y huecos mayores.",
+                ),
+                "kernel_shape": _com_ajuda(
+                    _parametro_enum("Shape", "Forma do kernel", "rect", ["rect", "ellipse", "cross"]),
+                    "Define quais vizinhos pertencem ao elemento. A elipse é isotrópica; a cruz respeita eixos principais.",
+                    "Defines which neighbors belong to the element. An ellipse is isotropic; a cross follows the main axes.",
+                    "Define qué vecinos pertenecen al elemento. La elipse es isotrópica; la cruz sigue los ejes principales.",
+                ),
                 "iterations": _parametro_int("Iterações", "Número de iterações", 1, 1, 20),
             },
         ),
@@ -1439,7 +1605,12 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "transform_id": _parametro_enum("Transformação", "Tipo de transformação", "rotate", ["translate", "rotate", "scale", "reflect", "shear", "affine", "perspective"]),
-                "interpolation": _parametro_enum("Interpolação", "Tipo de interpolação", "bilinear", ["nearest", "bilinear", "bicubic", "lanczos"]),
+                "interpolation": _com_ajuda(
+                    _parametro_enum("Interpolação", "Tipo de interpolação", "bilinear", ["nearest", "bilinear", "bicubic", "lanczos"]),
+                    "Estima pixels que caem entre posições inteiras. Nearest preserva rótulos; bicubic e Lanczos priorizam nitidez.",
+                    "Estimates pixels falling between integer positions. Nearest preserves labels; bicubic and Lanczos favor sharpness.",
+                    "Estima píxeles entre posiciones enteras. Nearest conserva etiquetas; bicúbica y Lanczos favorecen nitidez.",
+                ),
                 "tx": _parametro_float("tx", "Deslocamento x", 0.0, -500.0, 500.0, 1.0),
                 "ty": _parametro_float("ty", "Deslocamento y", 0.0, -500.0, 500.0, 1.0),
                 "angle": _parametro_float("Ângulo", "Rotação em graus", 0.0, -360.0, 360.0, 1.0),
@@ -1572,7 +1743,14 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Contornos, Tipo.Medidas],
             exemplos=["sintetico-formas"],
-            parametros={"mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"])},
+            parametros={
+                "mode": _com_ajuda(
+                    _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"]),
+                    "Define quais fronteiras são devolvidas. External ignora furos; hierarchical preserva relações entre contornos.",
+                    "Defines which boundaries are returned. External ignores holes; hierarchical preserves contour relations.",
+                    "Define qué fronteras se devuelven. External ignora huecos; hierarchical conserva relaciones entre contornos.",
+                )
+            },
         ),
         executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(detect_contours_from_bytes(img, p["mode"])),
     ),
@@ -1607,8 +1785,18 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Contornos, Tipo.Medidas],
             exemplos=["sintetico-formas"],
             parametros={
-                "mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"]),
-                "epsilon_ratio": _parametro_float("Epsilon", "Razão da aproximação", 0.02, 0.0001, 1.0, 0.001),
+                "mode": _com_ajuda(
+                    _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"]),
+                    "Define quais fronteiras serão aproximadas. External processa somente os contornos externos.",
+                    "Defines which boundaries will be approximated. External processes only outer contours.",
+                    "Define qué fronteras se aproximarán. External procesa solo los contornos externos.",
+                ),
+                "epsilon_ratio": _com_ajuda(
+                    _parametro_float("Epsilon", "Razão da aproximação", 0.02, 0.0001, 1.0, 0.001),
+                    "É a tolerância relativa ao perímetro. Valores maiores removem mais vértices e simplificam a forma.",
+                    "It is the tolerance relative to the perimeter. Larger values remove more vertices and simplify the shape.",
+                    "Es la tolerancia relativa al perímetro. Valores mayores eliminan más vértices y simplifican la forma.",
+                ),
             },
         ),
         executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(approximate_contours_from_bytes(img, p["mode"], p["epsilon_ratio"])),
@@ -1643,7 +1831,14 @@ TECNICAS: dict[str, TecnicaDef] = {
             entradas={"imagem": Tipo.Imagem},
             saidas=[Tipo.Medidas],
             exemplos=["sintetico-formas"],
-            parametros={"mode": _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"])},
+            parametros={
+                "mode": _com_ajuda(
+                    _parametro_enum("Modo", "Modo de recuperação", "contours", ["contours", "external", "internal", "hierarchical"]),
+                    "Define quais fronteiras entram nas métricas. External mede apenas os contornos externos.",
+                    "Defines which boundaries enter the measurements. External measures only outer contours.",
+                    "Define qué fronteras entran en las métricas. External mide solo los contornos externos.",
+                )
+            },
         ),
         executar=lambda img, p: Saidas(
             Medidas=_contour_metric_map(contour_metrics_from_bytes(img, p["mode"]))
@@ -1680,11 +1875,36 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Imagem],
             exemplos=["sintetico-formas"],
             parametros={
-                "method": _parametro_enum("Método", "Método de segmentação", "binary", ["simple", "binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian", "local"]),
-                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
-                "max_value": _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
-                "block_size": _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
-                "c": _parametro_float("C", "Constante", 2.0, -255.0, 255.0, 0.1),
+                "method": _com_ajuda(
+                    _parametro_enum("Método", "Método de segmentação", "binary", ["simple", "binary", "binary_inverse", "otsu", "triangle", "adaptive_mean", "adaptive_gaussian", "local"]),
+                    "Escolha o cálculo do limiar. Otsu e Triangle estimam valores globais; os métodos adaptativos usam vizinhanças.",
+                    "Choose how the threshold is calculated. Otsu and Triangle estimate global values; adaptive methods use neighborhoods.",
+                    "Elija cómo se calcula el umbral. Otsu y Triangle estiman valores globales; los adaptativos usan vecindarios.",
+                ),
+                "threshold": _com_ajuda(
+                    _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                    "Separa objeto e fundo nos métodos manuais. Aumente para exigir intensidades mais claras.",
+                    "Separates object and background in manual methods. Increase it to require brighter intensities.",
+                    "Separa objeto y fondo en métodos manuales. Auméntelo para exigir intensidades más claras.",
+                ),
+                "max_value": _com_ajuda(
+                    _parametro_float("Max value", "Valor máximo", 255.0, 0.0, 255.0, 1.0),
+                    "É o valor da classe selecionada no resultado. Use 255 para uma máscara binária convencional.",
+                    "It is the selected class value in the result. Use 255 for a conventional binary mask.",
+                    "Es el valor de la clase seleccionada. Use 255 para una máscara binaria convencional.",
+                ),
+                "block_size": _com_ajuda(
+                    _parametro_int("Block size", "Janela ímpar >= 3", 11, 3, 101),
+                    "Define a escala local dos limiares adaptativos. Janelas pequenas seguem detalhes; grandes suportam iluminação gradual.",
+                    "Sets the local scale of adaptive thresholds. Small windows follow detail; large windows handle gradual lighting.",
+                    "Define la escala local de los umbrales adaptativos. Ventanas pequeñas siguen detalles; grandes manejan luz gradual.",
+                ),
+                "c": _com_ajuda(
+                    _parametro_float("C", "Constante", 2.0, -255.0, 255.0, 0.1),
+                    "Ajusta o limiar local após o cálculo da média. Valores maiores selecionam menos pixels.",
+                    "Adjusts the local threshold after the mean is calculated. Larger values select fewer pixels.",
+                    "Ajusta el umbral local tras calcular la media. Valores mayores seleccionan menos píxeles.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_threshold_segmentation_from_bytes(img, **p))),
@@ -1720,9 +1940,24 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Imagem],
             exemplos=["sintetico-formas"],
             parametros={
-                "marker_count": _parametro_int("Marcadores", "Quantidade de marcadores", 3, 2, 10),
-                "threshold": _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
-                "kernel_size": _parametro_int("Kernel", "Tamanho ímpar >= 3", 5, 3, 31),
+                "marker_count": _com_ajuda(
+                    _parametro_int("Marcadores", "Quantidade de marcadores", 3, 2, 10),
+                    "Define o número mínimo de sementes iniciais. Aumente quando a imagem tem várias regiões de interesse.",
+                    "Sets the minimum number of initial seeds. Increase it when the image has several regions of interest.",
+                    "Define el número mínimo de semillas iniciales. Auméntelo si la imagen tiene varias regiones de interés.",
+                ),
+                "threshold": _com_ajuda(
+                    _parametro_float("Threshold", "Limiar", 127.0, 0.0, 255.0, 1.0),
+                    "Separa a região inicial usada pelo watershed. Ajuste conforme a iluminação e o contraste da imagem.",
+                    "Separates the initial region used by watershed. Adjust it to the image lighting and contrast.",
+                    "Separa la región inicial usada por watershed. Ajústelo según la iluminación y el contraste.",
+                ),
+                "kernel_size": _com_ajuda(
+                    _parametro_int("Kernel", "Tamanho ímpar >= 3", 5, 3, 31),
+                    "Suaviza a entrada antes de formar marcadores. Valores altos removem ruído, mas podem unir regiões próximas.",
+                    "Smooths the input before building markers. Higher values remove noise but may join nearby regions.",
+                    "Suaviza la entrada antes de crear marcadores. Valores altos eliminan ruido, pero pueden unir regiones cercanas.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_watershed_segmentation_from_bytes(img, **p))),
@@ -1758,10 +1993,25 @@ TECNICAS: dict[str, TecnicaDef] = {
             saidas=[Tipo.Imagem],
             exemplos=["sintetico-formas"],
             parametros={
-                "n_clusters": _parametro_int("Clusters", "Quantidade de clusters", 3, 2, 8),
+                "n_clusters": _com_ajuda(
+                    _parametro_int("Clusters", "Quantidade de clusters", 3, 2, 8),
+                    "Define quantos grupos de cor serão formados. Mais grupos representam detalhes, mas tornam a segmentação menos compacta.",
+                    "Sets how many color groups are formed. More groups represent detail but make segmentation less compact.",
+                    "Define cuántos grupos de color se forman. Más grupos representan detalle, pero vuelven la segmentación menos compacta.",
+                ),
                 "max_iter": _parametro_int("Max iter", "Iterações máximas", 10, 1, 100),
-                "attempts": _parametro_int("Attempts", "Tentativas", 5, 1, 20),
-                "epsilon": _parametro_float("Epsilon", "Critério de parada", 1.0, 0.1, 10.0, 0.1),
+                "attempts": _com_ajuda(
+                    _parametro_int("Attempts", "Tentativas", 5, 1, 20),
+                    "Repete o K-means com inicializações diferentes. Mais tentativas tendem a encontrar um agrupamento melhor.",
+                    "Repeats K-means with different initializations. More attempts tend to find a better grouping.",
+                    "Repite K-means con inicializaciones diferentes. Más intentos tienden a hallar un mejor agrupamiento.",
+                ),
+                "epsilon": _com_ajuda(
+                    _parametro_float("Epsilon", "Critério de parada", 1.0, 0.1, 10.0, 0.1),
+                    "Interrompe quando o deslocamento dos centróides fica menor que este valor. Valores pequenos podem exigir mais cálculo.",
+                    "Stops when centroid movement is below this value. Smaller values may require more computation.",
+                    "Detiene cuando el movimiento de centroides queda bajo este valor. Valores pequeños pueden exigir más cálculo.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Imagem=_data_url_png(apply_kmeans_segmentation_from_bytes(img, **p))),
@@ -1798,10 +2048,30 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "iterations": _parametro_int("Iterações", "Iterações do GrabCut", 5, 1, 20),
-                "rect_x": _parametro_int("Rect x", "x do retângulo", 0, 0, 200),
-                "rect_y": _parametro_int("Rect y", "y do retângulo", 0, 0, 200),
-                "rect_w": _parametro_int("Rect w", "largura do retângulo", 0, 0, 200),
-                "rect_h": _parametro_int("Rect h", "altura do retângulo", 0, 0, 200),
+                "rect_x": _com_ajuda(
+                    _parametro_int("Rect x", "x do retângulo", 0, 0, 200),
+                    "Define a posição horizontal da região inicial. Deixe todos os valores do retângulo em zero para usar o centro.",
+                    "Sets the initial region's horizontal position. Leave all rectangle values at zero to use the center.",
+                    "Define la posición horizontal inicial. Deje todos los valores del rectángulo en cero para usar el centro.",
+                ),
+                "rect_y": _com_ajuda(
+                    _parametro_int("Rect y", "y do retângulo", 0, 0, 200),
+                    "Define a posição vertical da região inicial. O retângulo deve conter o objeto de interesse.",
+                    "Sets the initial region's vertical position. The rectangle should contain the object of interest.",
+                    "Define la posición vertical inicial. El rectángulo debe contener el objeto de interés.",
+                ),
+                "rect_w": _com_ajuda(
+                    _parametro_int("Rect w", "largura do retângulo", 0, 0, 200),
+                    "Define a largura da região inicial. Um retângulo muito amplo inclui mais fundo.",
+                    "Sets the initial region width. A very wide rectangle includes more background.",
+                    "Define el ancho de la región inicial. Un rectángulo muy ancho incluye más fondo.",
+                ),
+                "rect_h": _com_ajuda(
+                    _parametro_int("Rect h", "altura do retângulo", 0, 0, 200),
+                    "Define a altura da região inicial. Um retângulo muito alto inclui mais fundo.",
+                    "Sets the initial region height. A very tall rectangle includes more background.",
+                    "Define el alto de la región inicial. Un rectángulo muy alto incluye más fondo.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_grabcut_segmentation_from_bytes(img, p["iterations"], _rect_or_none(p)))),
@@ -1839,14 +2109,54 @@ TECNICAS: dict[str, TecnicaDef] = {
             parametros={
                 "iterations": _parametro_int("Iterações", "Número de iterações", 120, 10, 500),
                 "points_count": _parametro_int("Pontos", "Pontos do contorno", 120, 20, 300),
-                "smooth_sigma": _parametro_float("Sigma", "Suavização", 1.2, 0.0, 10.0, 0.1),
-                "alpha": _parametro_float("Alpha", "Elasticidade", 0.1, 0.0, 2.0, 0.01),
-                "beta": _parametro_float("Beta", "Rigidez", 0.2, 0.0, 2.0, 0.01),
-                "edge_weight": _parametro_float("Edge weight", "Peso da borda", 1.5, 0.0, 10.0, 0.01),
-                "step": _parametro_float("Step", "Passo", 0.25, 0.01, 1.0, 0.01),
-                "init_cx": _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
-                "init_cy": _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
-                "init_radius": _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+                "smooth_sigma": _com_ajuda(
+                    _parametro_float("Sigma", "Suavização", 1.2, 0.0, 10.0, 0.1),
+                    "Suaviza a imagem antes de calcular a força externa. Aumente para reduzir atração por ruído.",
+                    "Smooths the image before computing the external force. Increase it to reduce attraction from noise.",
+                    "Suaviza la imagen antes de calcular la fuerza externa. Auméntelo para reducir atracción por ruido.",
+                ),
+                "alpha": _com_ajuda(
+                    _parametro_float("Alpha", "Elasticidade", 0.1, 0.0, 2.0, 0.01),
+                    "Resiste a estiramentos entre pontos do contorno. Valores altos deixam a curva mais estável.",
+                    "Resists stretching between contour points. Higher values make the curve more stable.",
+                    "Resiste estiramientos entre puntos del contorno. Valores altos vuelven la curva más estable.",
+                ),
+                "beta": _com_ajuda(
+                    _parametro_float("Beta", "Rigidez", 0.2, 0.0, 2.0, 0.01),
+                    "Resiste à curvatura brusca do contorno. Valores altos favorecem formas mais suaves.",
+                    "Resists abrupt contour curvature. Higher values favor smoother shapes.",
+                    "Resiste la curvatura brusca del contorno. Valores altos favorecen formas más suaves.",
+                ),
+                "edge_weight": _com_ajuda(
+                    _parametro_float("Edge weight", "Peso da borda", 1.5, 0.0, 10.0, 0.01),
+                    "Controla a atração do contorno às bordas. Valores altos também podem prender o contorno em ruído.",
+                    "Controls contour attraction to edges. Higher values may also trap the contour in noise.",
+                    "Controla la atracción del contorno hacia bordes. Valores altos también pueden atraparlo en ruido.",
+                ),
+                "step": _com_ajuda(
+                    _parametro_float("Step", "Passo", 0.25, 0.01, 1.0, 0.01),
+                    "Controla o movimento por iteração. Passos pequenos são mais estáveis; passos grandes podem oscilar.",
+                    "Controls movement per iteration. Small steps are steadier; large steps may oscillate.",
+                    "Controla el movimiento por iteración. Pasos pequeños son más estables; grandes pueden oscilar.",
+                ),
+                "init_cx": _com_ajuda(
+                    _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
+                    "Posição inicial horizontal do círculo. Zero usa o centro da imagem.",
+                    "Initial horizontal position of the circle. Zero uses the image center.",
+                    "Posición horizontal inicial del círculo. Cero usa el centro de la imagen.",
+                ),
+                "init_cy": _com_ajuda(
+                    _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
+                    "Posição inicial vertical do círculo. Zero usa o centro da imagem.",
+                    "Initial vertical position of the circle. Zero uses the image center.",
+                    "Posición vertical inicial del círculo. Cero usa el centro de la imagen.",
+                ),
+                "init_radius": _com_ajuda(
+                    _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+                    "Raio inicial do contorno em pixels. Zero usa 30% do menor lado da imagem.",
+                    "Initial contour radius in pixels. Zero uses 30% of the image's shorter side.",
+                    "Radio inicial del contorno en píxeles. Cero usa 30% del lado menor de la imagen.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_snakes_segmentation_from_bytes(image_bytes=img, **_snakes_params(p)))),
@@ -1883,14 +2193,54 @@ TECNICAS: dict[str, TecnicaDef] = {
             exemplos=["sintetico-formas"],
             parametros={
                 "iterations": _parametro_int("Iterações", "Número de iterações", 180, 10, 600),
-                "smooth_sigma": _parametro_float("Sigma", "Suavização", 1.0, 0.0, 10.0, 0.1),
-                "time_step": _parametro_float("Time step", "Passo temporal", 0.2, 0.01, 1.0, 0.01),
-                "curvature_weight": _parametro_float("Curvature", "Peso da curvatura", 0.25, 0.0, 2.0, 0.01),
-                "lambda_in": _parametro_float("Lambda in", "Peso interno", 1.0, 0.0, 5.0, 0.01),
-                "lambda_out": _parametro_float("Lambda out", "Peso externo", 1.0, 0.0, 5.0, 0.01),
-                "init_cx": _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
-                "init_cy": _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
-                "init_radius": _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+                "smooth_sigma": _com_ajuda(
+                    _parametro_float("Sigma", "Suavização", 1.0, 0.0, 10.0, 0.1),
+                    "Suaviza as diferenças internas de intensidade. Valores altos reduzem a sensibilidade ao ruído.",
+                    "Smooths internal intensity differences. Higher values reduce sensitivity to noise.",
+                    "Suaviza diferencias internas de intensidad. Valores altos reducen la sensibilidad al ruido.",
+                ),
+                "time_step": _com_ajuda(
+                    _parametro_float("Time step", "Passo temporal", 0.2, 0.01, 1.0, 0.01),
+                    "Controla a velocidade da evolução da curva. Passos maiores convergem rápido, mas podem ficar instáveis.",
+                    "Controls curve evolution speed. Larger steps converge faster but may become unstable.",
+                    "Controla la velocidad de evolución. Pasos mayores convergen rápido, pero pueden ser inestables.",
+                ),
+                "curvature_weight": _com_ajuda(
+                    _parametro_float("Curvature", "Peso da curvatura", 0.25, 0.0, 2.0, 0.01),
+                    "Penaliza irregularidades da fronteira. Valores altos favorecem contornos mais suaves.",
+                    "Penalizes boundary irregularities. Higher values favor smoother contours.",
+                    "Penaliza irregularidades del borde. Valores altos favorecen contornos más suaves.",
+                ),
+                "lambda_in": _com_ajuda(
+                    _parametro_float("Lambda in", "Peso interno", 1.0, 0.0, 5.0, 0.01),
+                    "Pondera o desvio às intensidades médias dentro da curva. Aumente para ajustar melhor o interior.",
+                    "Weights deviation from mean intensity inside the curve. Increase it to fit the interior more strongly.",
+                    "Pondera la desviación de la intensidad media interior. Auméntelo para ajustar mejor el interior.",
+                ),
+                "lambda_out": _com_ajuda(
+                    _parametro_float("Lambda out", "Peso externo", 1.0, 0.0, 5.0, 0.01),
+                    "Pondera o desvio às intensidades médias fora da curva. Aumente para ajustar melhor o fundo.",
+                    "Weights deviation from mean intensity outside the curve. Increase it to fit the background more strongly.",
+                    "Pondera la desviación de la intensidad media exterior. Auméntelo para ajustar mejor el fondo.",
+                ),
+                "init_cx": _com_ajuda(
+                    _parametro_float("Centro x", "Centro inicial x", 0.0, 0.0, 200.0, 0.1),
+                    "Posição inicial horizontal da função level set. Zero usa o centro da imagem.",
+                    "Initial horizontal position of the level-set function. Zero uses the image center.",
+                    "Posición horizontal inicial de la función level set. Cero usa el centro de la imagen.",
+                ),
+                "init_cy": _com_ajuda(
+                    _parametro_float("Centro y", "Centro inicial y", 0.0, 0.0, 200.0, 0.1),
+                    "Posição inicial vertical da função level set. Zero usa o centro da imagem.",
+                    "Initial vertical position of the level-set function. Zero uses the image center.",
+                    "Posición vertical inicial de la función level set. Cero usa el centro de la imagen.",
+                ),
+                "init_radius": _com_ajuda(
+                    _parametro_float("Raio", "Raio inicial", 0.0, 0.0, 200.0, 0.1),
+                    "Raio inicial em pixels da isolinha. Zero usa 25% do menor lado da imagem.",
+                    "Initial isoline radius in pixels. Zero uses 25% of the image's shorter side.",
+                    "Radio inicial de la isolínea en píxeles. Cero usa 25% del lado menor de la imagen.",
+                ),
             },
         ),
         executar=lambda img, p: Saidas(Mascara=_data_url_png(apply_level_set_segmentation_from_bytes(image_bytes=img, **_level_set_params(p)))),

@@ -4,8 +4,8 @@ import numpy as np
 from app.services.image_processing.io_utils import decode_image, encode_png, validate_dimensions
 
 
-def _bins_range(bins: int) -> tuple[list[float], tuple[int, int]]:
-    return np.linspace(0, 256, bins + 1, dtype=float).tolist(), (0, 256)
+def _bins_range(bins: int, maximum: int = 256) -> tuple[list[float], tuple[int, int]]:
+    return np.linspace(0, maximum, bins + 1, dtype=float).tolist(), (0, maximum)
 
 
 def _grayscale(image: np.ndarray) -> np.ndarray:
@@ -49,8 +49,10 @@ def _channel_matrix(image: np.ndarray, channel_id: str) -> np.ndarray:
     raise ValueError("channel_id must be one of: r, g, b, h, s, v, l, a, b_lab, y, cb, cr")
 
 
-def _histogram_for_matrix(matrix: np.ndarray, bins: int) -> tuple[list[float], list[float]]:
-    bins_edges, value_range = _bins_range(bins)
+def _histogram_for_matrix(
+    matrix: np.ndarray, bins: int, maximum: int = 256
+) -> tuple[list[float], list[float]]:
+    bins_edges, value_range = _bins_range(bins, maximum)
     counts, _ = np.histogram(matrix, bins=bins, range=value_range)
     return bins_edges, counts.astype(float).tolist()
 
@@ -83,7 +85,8 @@ def histogram_rgb_from_bytes(image_bytes: bytes, bins: int) -> dict:
 def histogram_channel_from_bytes(image_bytes: bytes, channel_id: str, bins: int) -> dict:
     image = _decoded_image(image_bytes)
     matrix = _channel_matrix(image, channel_id=channel_id)
-    bins_edges, counts = _histogram_for_matrix(matrix, bins=bins)
+    maximum = 180 if channel_id.lower() == "h" else 256
+    bins_edges, counts = _histogram_for_matrix(matrix, bins=bins, maximum=maximum)
     return {
         "type": "channel",
         "channel_id": channel_id.lower(),
@@ -118,12 +121,13 @@ def histogram_cumulative_from_bytes(image_bytes: bytes, bins: int) -> dict:
 def histogram_hsv_from_bytes(image_bytes: bytes, bins: int) -> dict:
     image = _decoded_image(image_bytes)
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    bins_edges, h_counts = _histogram_for_matrix(hsv[:, :, 0], bins=bins)
-    _, s_counts = _histogram_for_matrix(hsv[:, :, 1], bins=bins)
+    h_edges, h_counts = _histogram_for_matrix(hsv[:, :, 0], bins=bins, maximum=180)
+    sv_edges, s_counts = _histogram_for_matrix(hsv[:, :, 1], bins=bins)
     _, v_counts = _histogram_for_matrix(hsv[:, :, 2], bins=bins)
     return {
         "type": "hsv",
-        "bins": bins_edges,
+        "bins": sv_edges,
+        "bins_by_channel": {"h": h_edges, "s": sv_edges, "v": sv_edges},
         "channels": {"h": h_counts, "s": s_counts, "v": v_counts},
     }
 

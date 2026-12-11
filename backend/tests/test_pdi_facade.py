@@ -126,6 +126,69 @@ def test_geometric_matrix_coefficients_have_distinct_help_in_each_language():
         assert "Matriz perspectiva" not in ajudas
 
 
+def test_non_obvious_pdi_parameters_offer_detailed_localized_help():
+    response = client.get('/api/v1/techniques')
+    assert response.status_code == 200
+    catalog = {
+        tecnica["id"]: tecnica
+        for tecnicas in response.json().values()
+        for tecnica in tecnicas
+    }
+    esperados = {
+        "filtros-aplicar": {"kernel_size", "sigma", "amount", "d", "sigma_color", "sigma_space"},
+        "bordas-classicas": {"kernel_size"},
+        "bordas-avancadas": {"kernel_size", "sigma", "sigma2", "threshold1", "threshold2"},
+        "limiarizacao-aplicar": {"method", "threshold", "max_value", "block_size", "c"},
+        "histograma-intensidade": {"bins"},
+        "histograma-2d": {"h_bins", "s_bins"},
+        "histograma-transformar": {
+            "gamma",
+            "power",
+            "gain",
+            "clip_limit",
+            "tile_grid_size",
+            "lower_percentile",
+            "upper_percentile",
+        },
+        "morfologia-aplicar": {"operation", "kernel_size", "kernel_shape"},
+        "transformacao-geometrica": {"interpolation"},
+        "contornos-detectar": {"mode"},
+        "contornos-aproximar": {"mode", "epsilon_ratio"},
+        "contornos-metricas": {"mode"},
+        "segmentacao-limiar": {"method", "threshold", "max_value", "block_size", "c"},
+        "segmentacao-watershed": {"marker_count", "threshold", "kernel_size"},
+        "segmentacao-kmeans": {"n_clusters", "attempts", "epsilon"},
+        "segmentacao-grabcut": {"rect_x", "rect_y", "rect_w", "rect_h"},
+        "segmentacao-snakes": {
+            "smooth_sigma",
+            "alpha",
+            "beta",
+            "edge_weight",
+            "step",
+            "init_cx",
+            "init_cy",
+            "init_radius",
+        },
+        "segmentacao-level-set": {
+            "smooth_sigma",
+            "time_step",
+            "curvature_weight",
+            "lambda_in",
+            "lambda_out",
+            "init_cx",
+            "init_cy",
+            "init_radius",
+        },
+    }
+
+    for tecnica_id, parametros in esperados.items():
+        manifesto = catalog[tecnica_id]
+        for parametro in parametros:
+            for idioma in ("pt", "en", "es"):
+                ajuda = manifesto["parametros"][parametro]["textos"][idioma]["ajuda"]
+                assert ". " in ajuda, (tecnica_id, parametro, idioma)
+
+
 def test_facade_cors_allows_vite_origin():
     response = client.options(
         '/api/v1/abas',

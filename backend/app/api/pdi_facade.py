@@ -39,6 +39,9 @@ from app.services.image_processing.contours import (
     approximate_contours_from_bytes,
     contour_metrics_from_bytes,
     detect_contours_from_bytes,
+    draw_approximated_contours_from_bytes,
+    draw_contour_metrics_from_bytes,
+    draw_detected_contours_from_bytes,
 )
 from app.services.image_processing.edges import apply_advanced_edges_from_bytes, apply_classical_edges_from_bytes
 from app.services.image_processing.errors import (
@@ -1739,7 +1742,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             no_pipeline=False,
             ordem=10,
             entradas={"imagem": Tipo.Imagem},
-            saidas=[Tipo.Contornos, Tipo.Medidas],
+            saidas=[Tipo.Imagem, Tipo.Contornos, Tipo.Medidas],
             exemplos=["sintetico-formas"],
             parametros={
                 "mode": _com_ajuda(
@@ -1750,7 +1753,7 @@ TECNICAS: dict[str, TecnicaDef] = {
                 )
             },
         ),
-        executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(detect_contours_from_bytes(img, p["mode"])),
+        executar=lambda img, p: (lambda payload: Saidas(Imagem=_data_url_png(draw_detected_contours_from_bytes(img, p["mode"])), Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(detect_contours_from_bytes(img, p["mode"])),
     ),
     "contornos-aproximar": TecnicaDef(
         manifesto=ManifestoPublico(
@@ -1780,7 +1783,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             no_pipeline=False,
             ordem=20,
             entradas={"imagem": Tipo.Imagem},
-            saidas=[Tipo.Contornos, Tipo.Medidas],
+            saidas=[Tipo.Imagem, Tipo.Contornos, Tipo.Medidas],
             exemplos=["sintetico-formas"],
             parametros={
                 "mode": _com_ajuda(
@@ -1797,7 +1800,7 @@ TECNICAS: dict[str, TecnicaDef] = {
                 ),
             },
         ),
-        executar=lambda img, p: (lambda payload: Saidas(Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(approximate_contours_from_bytes(img, p["mode"], p["epsilon_ratio"])),
+        executar=lambda img, p: (lambda payload: Saidas(Imagem=_data_url_png(draw_approximated_contours_from_bytes(img, p["mode"], p["epsilon_ratio"])), Contornos=_contours_from_payload(payload), Medidas=_measure_map(payload)))(approximate_contours_from_bytes(img, p["mode"], p["epsilon_ratio"])),
     ),
     "contornos-metricas": TecnicaDef(
         manifesto=ManifestoPublico(
@@ -1827,7 +1830,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             no_pipeline=False,
             ordem=30,
             entradas={"imagem": Tipo.Imagem},
-            saidas=[Tipo.Medidas],
+            saidas=[Tipo.Imagem, Tipo.Medidas],
             exemplos=["sintetico-formas"],
             parametros={
                 "mode": _com_ajuda(
@@ -1839,7 +1842,8 @@ TECNICAS: dict[str, TecnicaDef] = {
             },
         ),
         executar=lambda img, p: Saidas(
-            Medidas=_contour_metric_map(contour_metrics_from_bytes(img, p["mode"]))
+            Imagem=_data_url_png(draw_contour_metrics_from_bytes(img, p["mode"])),
+            Medidas=_contour_metric_map(contour_metrics_from_bytes(img, p["mode"])),
         ),
     ),
     "segmentacao-limiar": TecnicaDef(

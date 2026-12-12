@@ -1,6 +1,6 @@
 import cv2
 
-from app.services.image_processing.io_utils import decode_image, validate_dimensions
+from app.services.image_processing.io_utils import decode_image, encode_png, validate_dimensions
 
 
 _SUPPORTED_MODES = {"contours", "external", "internal", "hierarchical"}
@@ -103,6 +103,53 @@ def approximate_contours_from_bytes(
     if mode_key in {"internal", "hierarchical"} and hierarchy_items:
         payload["hierarchy"] = hierarchy_items
     return payload
+
+
+def draw_detected_contours_from_bytes(image_bytes: bytes, mode: str) -> bytes:
+    mode_key, contours, _, selected_indices = _extract_contours(image_bytes, mode)
+    del mode_key
+    image = decode_image(image_bytes)
+    selected = [contours[idx] for idx in selected_indices]
+    cv2.drawContours(image, selected, -1, (0, 255, 0), 2)
+    return encode_png(image)
+
+
+def draw_approximated_contours_from_bytes(
+    image_bytes: bytes,
+    mode: str,
+    epsilon_ratio: float,
+) -> bytes:
+    if epsilon_ratio <= 0:
+        raise ValueError("epsilon_ratio must be greater than 0")
+    mode_key, contours, _, selected_indices = _extract_contours(image_bytes, mode)
+    del mode_key
+    image = decode_image(image_bytes)
+    approximations = []
+    for idx in selected_indices:
+        contour = contours[idx]
+        epsilon = epsilon_ratio * cv2.arcLength(contour, closed=True)
+        approximations.append(cv2.approxPolyDP(contour, epsilon=epsilon, closed=True))
+    cv2.drawContours(image, approximations, -1, (0, 255, 0), 2)
+    return encode_png(image)
+
+
+def draw_contour_metrics_from_bytes(image_bytes: bytes, mode: str) -> bytes:
+    mode_key, contours, _, selected_indices = _extract_contours(image_bytes, mode)
+    del mode_key
+    image = decode_image(image_bytes)
+    selected = [contours[idx] for idx in selected_indices]
+    cv2.drawContours(image, selected, -1, (0, 255, 0), 2)
+
+    for contour in selected:
+        x, y, width, height = cv2.boundingRect(contour)
+        cv2.rectangle(image, (x, y), (x + width, y + height), (255, 0, 0), 1)
+        moments = cv2.moments(contour)
+        if moments["m00"] != 0:
+            center_x = int(moments["m10"] / moments["m00"])
+            center_y = int(moments["m01"] / moments["m00"])
+            cv2.circle(image, (center_x, center_y), 3, (0, 0, 255), -1)
+
+    return encode_png(image)
 
 
 def contour_metrics_from_bytes(image_bytes: bytes, mode: str) -> dict:

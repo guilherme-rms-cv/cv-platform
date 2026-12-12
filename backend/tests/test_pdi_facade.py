@@ -265,6 +265,42 @@ def test_facade_histogram_returns_visualization_only_for_declared_outputs():
     assert saidas['Medidas']['bins'] == 32
 
 
+@pytest.mark.parametrize(
+    ("tecnica_id", "parametros"),
+    [
+        ("contornos-detectar", '{"mode":"contours"}'),
+        ("contornos-aproximar", '{"mode":"contours","epsilon_ratio":0.02}'),
+        ("contornos-metricas", '{"mode":"external"}'),
+    ],
+)
+def test_facade_contours_return_visualization(tecnica_id: str, parametros: str):
+    response = client.post(
+        f"/api/v1/techniques/{tecnica_id}/run",
+        data={"parametros": parametros},
+        files={"imagem": ("sample.png", _build_test_png(), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["saidas"]["Imagem"].startswith("data:image/png;base64,")
+
+
+@pytest.mark.parametrize(
+    ("tecnica_id", "parametros"),
+    [
+        ("contornos-detectar", '{"mode":"contours"}'),
+        ("contornos-aproximar", '{"mode":"contours","epsilon_ratio":0.02}'),
+        ("contornos-metricas", '{"mode":"external"}'),
+    ],
+)
+def test_facade_contours_return_visualization(tecnica_id: str, parametros: str):
+    response = client.post(
+        f"/api/v1/techniques/{tecnica_id}/run",
+        data={"parametros": parametros},
+        files={"imagem": ("sample.png", _build_test_png(), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["saidas"]["Imagem"].startswith("data:image/png;base64,")
+
+
 def test_facade_segmentation_returns_mask_output():
     response = client.post(
         '/api/v1/techniques/segmentacao-grabcut/run',

@@ -44,6 +44,19 @@ def test_advanced_edges_methods_return_png(method: str, query: str):
     assert decoded.max() <= 255
 
 
+def test_advanced_edges_dog_normalizes_absolute_difference():
+    payload = _build_test_png()
+    response = client.post(
+        "/api/v1/image-processing/edges/advanced?method=dog&kernel_size=3&sigma=1.0&sigma2=2.0",
+        files={"file": ("sample.png", payload, "image/png")},
+    )
+
+    assert response.status_code == 200
+    decoded = cv2.imdecode(np.frombuffer(response.content, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    assert decoded is not None
+    assert decoded.max() == 255
+
+
 def test_advanced_edges_rejects_invalid_method():
     payload = _build_test_png()
     response = client.post(

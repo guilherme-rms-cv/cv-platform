@@ -150,11 +150,11 @@ TRADUCOES_PT_EN_ES: dict[str, tuple[str, str]] = {
     "Transformação geométrica": ("Geometric transformation", "Transformación geométrica"),
     "Translação, rotação, escala e afins.": ("Translation, rotation, scaling, and affine transforms.", "Traslación, rotación, escala y transformaciones afines."),
     "Detecção de contornos": ("Contour detection", "Detección de contornos"),
-    "Encontra contornos e hierarquia.": ("Finds contours and hierarchy.", "Encuentra contornos y jerarquía."),
+    "Extrai as bordas da máscara binária e separa contornos externos, internos e hierárquicos.": ("Extracts edges from the binary mask and separates external, internal and hierarchical contours.", "Extrae los bordes de la máscara binaria y separa contornos externos, internos y jerárquicos."),
     "Aproximação de contornos": ("Contour approximation", "Aproximación de contornos"),
-    "Aproxima contornos por polígonos.": ("Approximates contours with polygons.", "Aproxima contornos con polígonos."),
+    "Transforma contornos detalhados em polígonos próximos, controlando o nível de simplificação pelo epsilon.": ("Transforms detailed contours into nearby polygons, controlling the simplification level with epsilon.", "Transforma contornos detallados en polígonos cercanos, controlando el nivel de simplificación mediante epsilon."),
     "Métricas de contornos": ("Contour measurements", "Métricas de contornos"),
-    "Área, perímetro e métricas geométricas.": ("Area, perimeter, and geometric measurements.", "Área, perímetro y métricas geométricas."),
+    "Calcula área, perímetro, caixa envolvente, centróide e outras medidas geométricas de cada contorno.": ("Calculates area, perimeter, bounding box, centroid and other geometric measurements for each contour.", "Calcula área, perímetro, caja envolvente, centroide y otras medidas geométricas de cada contorno."),
     "Segmentação por limiar": ("Threshold segmentation", "Segmentación por umbral"),
     "Segmentação por limiar global e adaptativo.": ("Global and adaptive threshold segmentation.", "Segmentación por umbral global y adaptativo."),
     "Segmentação por watershed.": ("Watershed segmentation.", "Segmentación por watershed."),
@@ -1719,7 +1719,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             id="contornos-detectar",
             aba="contornos",
             familia="contornos",
-            textos=_textos("Detecção de contornos", "Encontra contornos e hierarquia."),
+            textos=_textos("Detecção de contornos", "Extrai as bordas da máscara binária e separa contornos externos, internos e hierárquicos."),
             notacao=_notacao(
                 latex="C=\\{(x_i,y_i)\\}_{i=1}^{n}",
                 legenda_pt=[
@@ -1760,7 +1760,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             id="contornos-aproximar",
             aba="contornos",
             familia="contornos",
-            textos=_textos("Aproximação de contornos", "Aproxima contornos por polígonos."),
+            textos=_textos("Aproximação de contornos", "Transforma contornos detalhados em polígonos próximos, controlando o nível de simplificação pelo epsilon."),
             notacao=_notacao(
                 latex="\\epsilon = \\rho\\,P,\\qquad C\\rightarrow \\tilde C",
                 legenda_pt=[
@@ -1807,7 +1807,7 @@ TECNICAS: dict[str, TecnicaDef] = {
             id="contornos-metricas",
             aba="contornos",
             familia="contornos",
-            textos=_textos("Métricas de contornos", "Área, perímetro e métricas geométricas."),
+            textos=_textos("Métricas de contornos", "Calcula área, perímetro, caixa envolvente, centróide e outras medidas geométricas de cada contorno."),
             notacao=_notacao(
                 latex="A=\\sum_{(x,y)\\in R}1,\\qquad P=\\sum_i\\|p_{i+1}-p_i\\|",
                 legenda_pt=[

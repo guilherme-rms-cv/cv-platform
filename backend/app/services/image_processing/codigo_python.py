@@ -253,7 +253,11 @@ a = gray.copy().astype(np.float32) if {sigma!r} == 0 else cv2.GaussianBlur(
 b = gray.copy().astype(np.float32) if {sigma2!r} == 0 else cv2.GaussianBlur(
     gray.astype(np.float32), ({kernel_size!r}, {kernel_size!r}), {sigma2!r}
 )
-output = cv2.convertScaleAbs(b - a)""",
+difference = np.abs(b - a)
+if not np.any(difference):
+    output = np.zeros_like(gray, dtype=np.uint8)
+else:
+    output = cv2.normalize(difference, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)""",
             "zero_crossing": f"""
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 blurred = gray.copy() if {sigma!r} == 0 else cv2.GaussianBlur(

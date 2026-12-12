@@ -80,7 +80,11 @@ def _dog_edges_from_bytes(image_bytes: bytes, kernel_size: int, sigma: float, si
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blur1 = cv2.GaussianBlur(gray, (kernel_size, kernel_size), sigmaX=sigma)
     blur2 = cv2.GaussianBlur(gray, (kernel_size, kernel_size), sigmaX=sigma2)
-    dog = cv2.convertScaleAbs(cv2.subtract(blur2, blur1))
+    difference = np.abs(blur2.astype(np.float32) - blur1.astype(np.float32))
+    if not np.any(difference):
+        dog = np.zeros_like(gray)
+    else:
+        dog = cv2.normalize(difference, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     return encode_png(dog)
 
 

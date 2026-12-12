@@ -626,7 +626,7 @@ _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 contours, hierarchy = cv2.findContours(binary, {retrieval}, cv2.CHAIN_APPROX_SIMPLE)
 {filtrar_internos}
 visualization = img.copy()
-cv2.drawContours(visualization, contours, -1, (0, 255, 0), 2)
+cv2.drawContours(visualization, contours, -1, (0, 255, 0), 1)
 cv2_imshow(visualization)
 {corpo}
 """

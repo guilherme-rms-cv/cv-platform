@@ -110,7 +110,7 @@ def draw_detected_contours_from_bytes(image_bytes: bytes, mode: str) -> bytes:
     del mode_key
     image = decode_image(image_bytes)
     selected = [contours[idx] for idx in selected_indices]
-    cv2.drawContours(image, selected, -1, (0, 255, 0), 2)
+    cv2.drawContours(image, selected, -1, (0, 255, 0), 1)
     return encode_png(image)
 
 
@@ -129,7 +129,7 @@ def draw_approximated_contours_from_bytes(
         contour = contours[idx]
         epsilon = epsilon_ratio * cv2.arcLength(contour, closed=True)
         approximations.append(cv2.approxPolyDP(contour, epsilon=epsilon, closed=True))
-    cv2.drawContours(image, approximations, -1, (0, 255, 0), 2)
+    cv2.drawContours(image, approximations, -1, (0, 255, 0), 1)
     return encode_png(image)
 
 
@@ -138,7 +138,7 @@ def draw_contour_metrics_from_bytes(image_bytes: bytes, mode: str) -> bytes:
     del mode_key
     image = decode_image(image_bytes)
     selected = [contours[idx] for idx in selected_indices]
-    cv2.drawContours(image, selected, -1, (0, 255, 0), 2)
+    cv2.drawContours(image, selected, -1, (0, 255, 0), 1)
 
     for contour in selected:
         x, y, width, height = cv2.boundingRect(contour)
@@ -147,7 +147,7 @@ def draw_contour_metrics_from_bytes(image_bytes: bytes, mode: str) -> bytes:
         if moments["m00"] != 0:
             center_x = int(moments["m10"] / moments["m00"])
             center_y = int(moments["m01"] / moments["m00"])
-            cv2.circle(image, (center_x, center_y), 3, (0, 0, 255), -1)
+            cv2.circle(image, (center_x, center_y), 1, (0, 0, 255), -1)
 
     return encode_png(image)
 
